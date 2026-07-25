@@ -1423,6 +1423,7 @@ GameObject:
   - component: {fileID: 1154909453}
   - component: {fileID: 1154909454}
   - component: {fileID: 1154909455}
+  - component: {fileID: 1154909456}
   m_Layer: 0
   m_Name: Player
   m_TagString: Player
@@ -1840,6 +1841,25 @@ MonoBehaviour:
   damage: 0
   skillElement: 0
   skillDestroyTime: 0
+--- !u!114 &1154909456
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1154909430}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b3b700ada1fe6354b98ec1c7f3e6c967, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerNormalAttack
+  normalProjectilePrefab: {fileID: 910324876742819940, guid: 2120985f821476b47822ba15ea78345e, type: 3}
+  swordProjectilePrefab: {fileID: 536421689639862371, guid: 94e7d48bac1a28b478045af8bcdf242d, type: 3}
+  normalDamage: 1
+  projectileSpeed: 12
+  firePoint: {fileID: 718237963}
+  swordAttackCount: 4
+  swordBehindOffset: 0.6
 --- !u!1001 &1372224927
 PrefabInstance:
   m_ObjectHideFlags: 0

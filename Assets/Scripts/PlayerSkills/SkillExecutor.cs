@@ -101,6 +101,9 @@ public class SkillExecutor : MonoBehaviour
                 Debug.Log("블리자드사용!!!!!!");
                 SpawnFrozenField(skill);
                 break;
+            case "우렴검":
+                ActivateWeolyeomSword(skill);
+                break;
         }
     }
 
@@ -194,6 +197,15 @@ public class SkillExecutor : MonoBehaviour
             yield return new WaitForSeconds(leafInterval);
         }
     }
+    void ActivateWeolyeomSword(Skill skill)
+    {
+        float finalDamage = PlayerStats_Instance.CalculateDamage(skill);
+        if (PlayerNormalAttack.Instance != null)
+        {
+            PlayerNormalAttack.Instance.ActivateWeolyeomSword(finalDamage);
+        }
+    }
+
     void FireWalker(Skill skill)
     {
         elementWalkerSkill.Init(skill);

@@ -59,6 +59,7 @@ public class SkillSlotAllocater : MonoBehaviour
         blueSkillSlot[0] = skillList[4];
         blueSkillSlot[1] = skillList[7];
         blueSkillSlot[2] = skillList[10];
+        blueSkillSlot[3] = skillList[11]; // 우렴검
     }
     public static Skill[] redSkillSlot = new Skill[4];
     public static Skill[] greenSkillSlot = new Skill[4];

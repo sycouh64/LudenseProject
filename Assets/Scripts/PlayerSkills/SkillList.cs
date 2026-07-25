@@ -58,7 +58,8 @@ public class SkillList : MonoBehaviour
         new FrozenWalker(),
         new FireField(),
         new PoisonField(),
-        new FrozenField()
+        new FrozenField(),
+        new WeolyeomSword()
     };
 
     public class FireBall : Skill
@@ -110,4 +111,9 @@ public class SkillList : MonoBehaviour
         public FrozenField() : base("블리자드", SkillElement.Blue, SkillType.CC, 0, 30, 10, 5) { }
     }
 
+    public class WeolyeomSword : Skill
+    {
+        // 우렴검: 사용 후 일반공격 4회 동안 파란 투사체를 추가로 발사하는 버프 스킬
+        public WeolyeomSword() : base("우렴검", SkillElement.Blue, SkillType.Utility, 2, 1, 12, 5) { }
+    }
 }

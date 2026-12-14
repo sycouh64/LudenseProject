@@ -19,8 +19,38 @@ namespace realvirtual.MCP.Serialization
         private static readonly JsonSerializerSettings _jsonSettings = new JsonSerializerSettings
         {
             ReferenceLoopHandling = ReferenceLoopHandling.Ignore,
-            Error = (sender, args) => { args.ErrorContext.Handled = true; }
+            Error = (sender, args) => { args.ErrorContext.Handled = true; },
+            // Unity value types inside [Serializable] objects must be written as plain numbers.
+            // Otherwise Newtonsoft walks their properties (Color.linear/gamma, Vector3.normalized ...),
+            // which recurse forever and grow exponentially - freezing the editor main thread.
+            Converters = { new UnityPrimitiveConverter() }
         };
+
+        private sealed class UnityPrimitiveConverter : JsonConverter
+        {
+            public override bool CanRead => false;
+
+            public override bool CanConvert(Type t) =>
+                t == typeof(Vector2) || t == typeof(Vector3) || t == typeof(Vector4) ||
+                t == typeof(Quaternion) || t == typeof(Color) || t == typeof(Color32) ||
+                t == typeof(Rect) || t == typeof(Bounds) ||
+                t == typeof(Vector2Int) || t == typeof(Vector3Int);
+
+            public override void WriteJson(JsonWriter writer, object value, JsonSerializer serializer)
+            {
+                JToken token;
+                switch (value)
+                {
+                    case Vector2Int v: token = new JObject { ["x"] = v.x, ["y"] = v.y }; break;
+                    case Vector3Int v: token = new JObject { ["x"] = v.x, ["y"] = v.y, ["z"] = v.z }; break;
+                    default: token = SerializeUnityPrimitive(value) ?? JValue.CreateNull(); break;
+                }
+                token.WriteTo(writer);
+            }
+
+            public override object ReadJson(JsonReader reader, Type objectType, object existingValue, JsonSerializer serializer)
+                => throw new NotSupportedException();
+        }
 
         //! Serializes all serializable fields of a MonoBehaviour to JObject
         public static JObject Serialize(MonoBehaviour component)

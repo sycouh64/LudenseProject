@@ -117,12 +117,6 @@ namespace realvirtual.MCP
                 return;
 
             _isRunning = false;
-
-            // Release the listening port first. If a tool call is still running when a domain
-            // reload starts, its thread gets aborted and WebSocketServer.Stop() can fail before
-            // it closes the listener. The socket then leaks into the next domain and keeps the
-            // port open without serving it, so the new server must move to base port + 1.
-            ForceCloseListener(_wss);
             try
             {
                 if (_wss != null && !string.IsNullOrEmpty(reason))
@@ -158,6 +152,11 @@ namespace realvirtual.MCP
             {
                 McpLog.Debug($"WS: Error during stop: {ex.Message}");
             }
+            // Make sure the listening port is released. If a tool call is still running when a
+            // domain reload starts, its thread gets aborted and WebSocketServer.Stop() can fail
+            // before it closes the listener. The socket then leaks into the next domain and keeps
+            // the port open without serving it. Done after Stop() so the server is already in its
+            // shutting-down state and its receive thread exits quietly instead of racing us.
             ForceCloseListener(_wss);
             _wss = null;
             _connectedClients = 0;

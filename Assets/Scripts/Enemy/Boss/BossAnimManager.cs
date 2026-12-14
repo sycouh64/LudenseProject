@@ -162,7 +162,12 @@ public class BossAnimManager : MonoBehaviour
 
     public bool PlayLaunch() => controller.PlayLaunch();
 
-    public bool PlaySwallow() => controller.PlaySwallow();
+    // 흡입 기믹 컴포넌트가 있으면 그 사용 조건(3페이즈, 1회)을 따름
+    public bool PlaySwallow()
+    {
+        var drain = GetComponent<BossSwallowDrain>();
+        return drain != null ? drain.Execute() : controller.PlaySwallow();
+    }
 
     // duration 생략 시 인스펙터의 groggyDuration 사용
     public bool PlayGroggy() => controller.PlayLay(groggyDuration > 0f ? groggyDuration : 0f);

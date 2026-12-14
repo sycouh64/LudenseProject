@@ -7,19 +7,28 @@ using UnityEngine.Events;
 //  -> Swallow_Pre -> Swallow_jjuap을 suckDuration 동안 반복
 //  -> 반복하는 동안 플레이어가 drainRadius 안에 있으면 색 에너지를 초당 drainPerSecond씩 빼앗음
 //  -> 빼앗긴 에너지는 플레이어 몸에서 반투명한 작은 구체로 빠져나와 보스 스포이드 끝으로 빨려 들어가 사라짐
+//  -> 구체가 스포이드에 들어갈 때마다 빼앗은 에너지 x healPerEnergy 만큼 보스 체력 회복
 //
-// 흡입 애니메이션이 어떤 경로로 시작되든(SwallowSuck 상태) 이 컴포넌트가 추출을 처리한다.
+// 사용 조건: 보스 체력이 phaseHPRatio(기본 1/3, HP UI 하단 3색 줄의 빨간 구간) 이하일 때, 전투 중 단 한 번
+//  - BossAnimManager.PlaySwallow / BossAnimEvent.Swallow 도 이 컴포넌트를 거치므로 조건을 벗어나면 거부됨
 //
-// 자동 발동: 플레이어가 triggerDistance 안에 있고 에너지가 남아 있으면 흡입 (쿨타임 적용)
+// 자동 발동: 3페이즈에서 플레이어가 triggerDistance 안에 있고 에너지가 남아 있으면 흡입
 [RequireComponent(typeof(BossAnimationController))]
 public class BossSwallowDrain : MonoBehaviour
 {
+    [Header("사용 조건")]
+    [Tooltip("보스 체력 비율이 이 값 이하(3페이즈)일 때만 사용 가능. 전투 중 한 번만 사용")]
+    [Range(0f, 1f)]
+    [SerializeField] private float phaseHPRatio = 1f / 3f;
+
     [Header("자동 발동")]
     [SerializeField] private bool autoTrigger = true;
     [Tooltip("플레이어가 이 거리 안에 있으면 흡입")]
     [SerializeField] private float triggerDistance = 8f;
-    [Tooltip("흡입이 끝난 뒤 다시 자동 흡입할 수 있을 때까지 시간")]
-    [SerializeField] private float autoCooldown = 9f;
+
+    [Header("회복")]
+    [Tooltip("빼앗은 에너지 1당 보스 체력 회복량")]
+    [SerializeField] private float healPerEnergy = 0.25f;
 
     [Header("흡입")]
     [Tooltip("Swallow_jjuap 반복 시간")]
@@ -62,17 +71,22 @@ public class BossSwallowDrain : MonoBehaviour
     [Header("이벤트")]
     public UnityEvent onSuckStart;          // 흡입 반복 시작
     public UnityEvent<float> onDrain;       // 이번 판정에 빼앗은 총 에너지
+    public UnityEvent<float> onHeal;        // 보스 체력 회복량
     public UnityEvent onSuckEnd;            // 흡입 끝 (Idle 복귀 또는 끊김)
 
     public bool IsSucking { get; private set; }
     public float TotalDrained { get; private set; } // 이번 흡입에서 빼앗은 총량
+    public float TotalHealed { get; private set; }  // 이번 흡입으로 회복한 총량
+    public bool Used { get; private set; }          // 이미 사용함 (다시 사용 불가)
+    public bool InPhase => boss != null && boss.MaxHP > 0f && !boss.IsDead && boss.CurrentHP / boss.MaxHP <= phaseHPRatio;
 
     private BossAnimationController anim;
     private Transform tipBone;
     private PlayerHealth player;
     private Collider2D playerCollider;
     private SkillEnergyManager energy;
-    private float nextAutoTime;
+    private BossScript boss;
+    private bool activeRun; // Execute()로 시작한 흡입만 추출/회복 처리
     private float nextTick;
     private int orbSortingOrder = 200;
     private bool attacking;
@@ -80,6 +94,7 @@ public class BossSwallowDrain : MonoBehaviour
     void Awake()
     {
         anim = GetComponent<BossAnimationController>();
+        boss = GetComponent<BossScript>();
         tipBone = transform.Find(tipBonePath);
         if (tipBone == null)
             Debug.LogWarning($"[BossSwallowDrain] 스포이드 본을 찾지 못함: {tipBonePath}. 보스 위치로 흡입");
@@ -88,8 +103,6 @@ public class BossSwallowDrain : MonoBehaviour
         int max = int.MinValue;
         foreach (var r in GetComponentsInChildren<SpriteRenderer>(true)) max = Mathf.Max(max, r.sortingOrder);
         if (max != int.MinValue) orbSortingOrder = Mathf.Min(max + 2, 190);
-
-        nextAutoTime = Time.time + autoCooldown * 0.5f;
     }
 
     void OnEnable() => anim.OnStateEntered += HandleStateEntered;
@@ -97,12 +110,16 @@ public class BossSwallowDrain : MonoBehaviour
 
     // ───────────── 외부 호출 ─────────────
 
-    // 흡입 시작. 대기/걷기 중이 아니면 false
+    // 흡입 시작. 3페이즈가 아니거나 이미 사용했거나 대기/걷기 중이 아니면 false
     public bool Execute()
     {
+        if (Used || !InPhase || !anim.IsAwake || anim.IsBusy) return false;
         FindTargets();
         if (player != null) anim.FaceTarget(player.transform.position);
-        return anim.PlaySwallow(suckDuration);
+        if (!anim.PlaySwallow(suckDuration)) return false;
+        Used = true;
+        activeRun = true;
+        return true;
     }
 
     // 스포이드 끝 월드 좌표
@@ -127,10 +144,12 @@ public class BossSwallowDrain : MonoBehaviour
 
     private void HandleStateEntered(string state)
     {
+        if (!activeRun) return;
         if (state == BossAnimStates.SwallowCharge)
         {
             attacking = true;
             TotalDrained = 0f;
+            TotalHealed = 0f;
         }
         else if (state == BossAnimStates.SwallowSuck)
         {
@@ -146,16 +165,17 @@ public class BossSwallowDrain : MonoBehaviour
         {
             attacking = false;
             IsSucking = false;
-            nextAutoTime = Time.time + autoCooldown;
+            activeRun = false;
             onSuckEnd?.Invoke();
         }
     }
 
     void Update()
     {
-        if (autoTrigger && !attacking && Time.time >= nextAutoTime && CanAutoSwallow())
+        // 3페이즈 도달 후 조건이 맞는 순간 한 번 발동 (보스가 다른 행동 중이면 끝날 때까지 재시도)
+        if (autoTrigger && !Used && CanAutoSwallow())
         {
-            if (Execute()) nextAutoTime = Time.time + autoCooldown;
+            Execute();
         }
 
         if (!IsSucking) return;
@@ -168,7 +188,7 @@ public class BossSwallowDrain : MonoBehaviour
 
     public bool CanAutoSwallow()
     {
-        if (!anim.IsAwake || anim.IsBusy) return false;
+        if (Used || !InPhase || !anim.IsAwake || anim.IsBusy) return false;
         FindTargets();
         if (player == null || energy == null) return false;
         if (TotalEnergy <= 0f) return false;
@@ -201,11 +221,32 @@ public class BossSwallowDrain : MonoBehaviour
         if (value <= 0f) return 0f;
         float taken = Mathf.Min(value, amount);
         value -= taken;
-        if (Random.value <= orbChance) SpawnOrb(from, color);
+        float heal = taken * healPerEnergy;
+        // 구체가 나오면 스포이드에 들어갈 때 회복, 안 나오면 바로 회복
+        if (Random.value <= orbChance) SpawnOrb(from, color, heal);
+        else Heal(heal);
         return taken;
     }
 
-    private void SpawnOrb(Vector3 from, Color color)
+    // 구체가 스포이드에 들어갔을 때 (BossDrainOrb에서 호출)
+    public void Absorb(float heal, Color color)
+    {
+        Heal(heal);
+        // 스포이드 끝에서 작게 반짝
+        BossFx.Burst(TipPosition, Vector2.up, 1, new Color(color.r, color.g, color.b, orbAlpha * 0.8f),
+                     orbSize.x * 0.8f, orbSize.y * 1.6f, 0.5f, 360f, 0.25f, orbSortingOrder);
+    }
+
+    private void Heal(float amount)
+    {
+        if (boss == null || amount <= 0f || boss.IsDead) return;
+        float healed = boss.Heal(amount);
+        if (healed <= 0f) return;
+        TotalHealed += healed;
+        onHeal?.Invoke(healed);
+    }
+
+    private void SpawnOrb(Vector3 from, Color color, float heal)
     {
         Vector3 pos = from + (Vector3)(Random.insideUnitCircle * orbSpawnJitter);
         float size = Random.Range(orbSize.x, orbSize.y);
@@ -223,7 +264,7 @@ public class BossSwallowDrain : MonoBehaviour
         Vector2 v = (outward * 0.8f - toTip * 0.2f).normalized * orbStartSpeed * Random.Range(0.6f, 1.2f);
 
         var orb = core.gameObject.AddComponent<BossDrainOrb>();
-        orb.Init(this, v, orbMaxSpeed * Random.Range(0.85f, 1.15f), orbAcceleration, orbSteer * Random.Range(0.8f, 1.25f));
+        orb.Init(this, color, heal, v, orbMaxSpeed * Random.Range(0.85f, 1.15f), orbAcceleration, orbSteer * Random.Range(0.8f, 1.25f));
     }
 
     void OnDrawGizmosSelected()
@@ -242,6 +283,9 @@ public class BossSwallowDrain : MonoBehaviour
 public class BossDrainOrb : MonoBehaviour
 {
     private BossSwallowDrain owner;
+    private Color color;
+    private float heal;
+    private bool delivered;
     private Vector2 velocity;
     private float maxSpeed, acceleration, steer;
     private float speed;
@@ -258,9 +302,11 @@ public class BossDrainOrb : MonoBehaviour
     private const float ArriveDistance = 0.25f;
     private const float AbsorbDuration = 0.1f;
 
-    public void Init(BossSwallowDrain owner, Vector2 velocity, float maxSpeed, float acceleration, float steer)
+    public void Init(BossSwallowDrain owner, Color color, float heal, Vector2 velocity, float maxSpeed, float acceleration, float steer)
     {
         this.owner = owner;
+        this.color = color;
+        this.heal = heal;
         this.velocity = velocity;
         this.maxSpeed = maxSpeed;
         this.acceleration = acceleration;
@@ -279,6 +325,7 @@ public class BossDrainOrb : MonoBehaviour
         age += Time.deltaTime;
         if (owner == null || age > MaxLifetime)
         {
+            Deliver(); // 도착 못 해도 회복량은 잃지 않음
             Destroy(gameObject);
             return;
         }
@@ -318,6 +365,7 @@ public class BossDrainOrb : MonoBehaviour
         {
             transform.position = target;
             absorbing = true;
+            Deliver();
             return;
         }
         transform.position = pos + step;
@@ -328,6 +376,13 @@ public class BossDrainOrb : MonoBehaviour
         float appear = Mathf.Clamp01(age / 0.12f);
         SetAlpha(sr, baseAlpha * appear);
         if (glow != null) SetAlpha(glow, glowAlpha * appear * near);
+    }
+
+    private void Deliver()
+    {
+        if (delivered || owner == null) return;
+        delivered = true;
+        owner.Absorb(heal, color);
     }
 
     private static void SetAlpha(SpriteRenderer r, float a)

@@ -6965,9 +6965,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8ac886e92c5a1f745abb07eb7a273ec3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BossSwallowDrain
+  phaseHPRatio: 0.33333334
   autoTrigger: 1
   triggerDistance: 8
-  autoCooldown: 9
+  healPerEnergy: 0.25
   suckDuration: 3
   drainRadius: 12
   drainPerSecond: 10
@@ -6990,6 +6991,9 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   onDrain:
+    m_PersistentCalls:
+      m_Calls: []
+  onHeal:
     m_PersistentCalls:
       m_Calls: []
   onSuckEnd:

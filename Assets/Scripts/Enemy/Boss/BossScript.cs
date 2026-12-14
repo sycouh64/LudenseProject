@@ -68,6 +68,15 @@ public class BossScript : EnemyScript
         if (!wasSitting) BossAnim.PlayHit();
     }
 
+    // 체력 회복 (최대 체력까지). 실제로 회복한 양을 돌려줌
+    public float Heal(float amount)
+    {
+        if (IsDead || amount <= 0f) return 0f;
+        float before = currentHP;
+        currentHP = Mathf.Min(MaxHP, currentHP + amount);
+        return currentHP - before;
+    }
+
     protected override void Die()
     {
         if (IsDead) return;

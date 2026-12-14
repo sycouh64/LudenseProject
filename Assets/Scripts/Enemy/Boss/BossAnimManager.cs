@@ -157,7 +157,7 @@ public class BossAnimManager : MonoBehaviour
     public bool StartWalk(Vector2 direction)
     {
         if (!StartWalk()) return false;
-        controller.Face(direction.x);
+        if (Mathf.Abs(direction.x) > 0.05f) controller.Face(direction.x);
         return true;
     }
 

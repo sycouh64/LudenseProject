@@ -138,6 +138,10 @@ public static class PaintBotAnimatorBuilder
         {
             Undo.AddComponent<BossAnimManager>(boss);
         }
+        if (boss.GetComponent<BossWander>() == null)
+        {
+            Undo.AddComponent<BossWander>(boss);
+        }
 
         EditorUtility.SetDirty(boss);
         UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(boss.scene);

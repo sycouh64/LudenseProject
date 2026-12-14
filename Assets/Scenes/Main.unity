@@ -2842,6 +2842,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: -8653719598885068355, guid: 9988e212363d7d0418ce9b6062e5ef3c, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1613070466}
+    - targetCorrespondingSourceObject: {fileID: -8653719598885068355, guid: 9988e212363d7d0418ce9b6062e5ef3c, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1613070470}
   m_SourcePrefab: {fileID: 4843985084834002234, guid: 9988e212363d7d0418ce9b6062e5ef3c, type: 3}
 --- !u!1 &1613070460 stripped
 GameObject:
@@ -3037,6 +3040,61 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   onDeath:
+    m_PersistentCalls:
+      m_Calls: []
+--- !u!114 &1613070470
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1613070460}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0aa92efc937264a4abb41a194ee18103, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossLaunchAttack
+  shotCount: 5
+  shotPoint: 0.04
+  muzzleBonePath: left_leg/left_hand_1/left_hand_2
+  muzzleLocalOffset: {x: 1.3, y: 0}
+  orbDiameter: 1.1
+  orbSpeed: 16
+  orbAcceleration: 18
+  launchUpBias: 0.75
+  launchSpreadDegrees: 12
+  mistPuffCount: 9
+  mistColor: {r: 1, g: 1, b: 1, a: 0.8}
+  strikeDelay: 0.4
+  strikeInterval: 0.35
+  strikeScatterRadius: 3.5
+  strikeMinSpacing: 1.8
+  strike:
+    radius: 1.4
+    damage: 15
+    warnStartScale: 0.12
+    warnGrowTime: 1.2
+    fallTime: 0.45
+    orbDiameter: 1.6
+    warnColor: {r: 1, g: 0.12, b: 0.1, a: 0.35}
+    groundSortingOrder: 5
+    orbSortingOrder: 200
+  orbSortingOrder: 200
+  mistSortingOrder: 210
+  drawMuzzleGizmo: 1
+  onShot:
+    m_PersistentCalls:
+      m_Calls: []
+  onAllOrbsGone:
+    m_PersistentCalls:
+      m_Calls: []
+  onStrikeWarn:
+    m_PersistentCalls:
+      m_Calls: []
+  onStrikeImpact:
+    m_PersistentCalls:
+      m_Calls: []
+  onAttackFinished:
     m_PersistentCalls:
       m_Calls: []
 --- !u!1 &1638990568

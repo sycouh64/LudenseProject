@@ -9,6 +9,7 @@ public static class BossAnimParams
     public const string Wake = "Wake";
     public const string IsWalking = "IsWalking";
     public const string Launch = "Launch";
+    public const string LaunchHold = "LaunchHold"; // true인 동안 LaunchShot 반복
     public const string Swallow = "Swallow";
     public const string Lay = "Lay";
     public const string GetUp = "GetUp";
@@ -60,6 +61,9 @@ public class BossAnimationController : MonoBehaviour
     public event Action OnActionFinished;       // 공격/그로기/피격이 끝나고 Idle로 복귀
 
     public string CurrentState { get; private set; }
+    // 현재 상태의 normalizedTime (반복 상태면 정수부 = 반복 횟수)
+    public float CurrentNormalizedTime => anim.GetCurrentAnimatorStateInfo(0).normalizedTime;
+    public bool IsInTransition => anim.IsInTransition(0);
     public bool IsAwake => CurrentState != null && CurrentState != BossAnimStates.Sitting && CurrentState != BossAnimStates.StandUp;
     public bool IsBusy => pendingAction != null || !(CurrentState == BossAnimStates.Idle || CurrentState == BossAnimStates.Walk || CurrentState == BossAnimStates.WalkStart);
     public bool IsGroggy => CurrentState == BossAnimStates.LayDown || CurrentState == BossAnimStates.Laying || CurrentState == BossAnimStates.GetUp;
@@ -117,6 +121,12 @@ public class BossAnimationController : MonoBehaviour
             pendingAction = null;
         }
 
+        // 발사 동작이 끝났거나 끊겼으면 반복 플래그 정리 (다음 발사가 바로 끝나지 않도록)
+        if (current != BossAnimStates.LaunchCharge && current != BossAnimStates.LaunchShot)
+        {
+            anim.SetBool(BossAnimParams.LaunchHold, false);
+        }
+
         if (logStateChanges) Debug.Log($"[BossAnim] {Time.time:F2} {previous} -> {current}");
         OnStateEntered?.Invoke(current);
 
@@ -169,9 +179,17 @@ public class BossAnimationController : MonoBehaviour
         Face(targetPosition.x - transform.position.x);
     }
 
+    // 발사: Launch_Pre -> Launch_Shot 반복. ReleaseLaunch()를 호출하면 현재 반복이 끝난 뒤 Idle로 복귀
     public bool PlayLaunch()
     {
-        return FireAction(BossAnimParams.Launch);
+        if (!FireAction(BossAnimParams.Launch)) return false;
+        anim.SetBool(BossAnimParams.LaunchHold, true);
+        return true;
+    }
+
+    public void ReleaseLaunch()
+    {
+        anim.SetBool(BossAnimParams.LaunchHold, false);
     }
 
     public bool PlaySwallow()

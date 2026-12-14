@@ -8,6 +8,7 @@ using UnityEngine.Events;
 // Execute() (또는 BossAnimManager.PlayGroggy / BossAnimEvent.Groggy)
 //  -> Lay_Front -> Laying: 엎드려 있는 동안 보스 몸통 한가운데에 Red/Green/Blue 적이 하나씩 생겨 한 곳에 뭉쳐 숨어 있음
 //     (보스보다 뒤에 그려지고, 몸통에 완전히 가려지도록 축소된 채 몸통을 따라다님)
+//     엎드려 있는 동안 보스 아래쪽에서 연기가 칙칙 뿜어져 나옴 (적이 생길 때마다 크게 한 번)
 //  -> Lay_back(일어남)이 시작되는 순간 플레이어 쪽으로 퍼져 나오며 원래 크기가 되고, 체력 바가 뜬 뒤 플레이어에게 이동
 //
 // 그로기 애니메이션이 어떤 경로로 시작되든(Laying 진입) 이 컴포넌트가 이어받아 처리한다.
@@ -40,6 +41,24 @@ public class BossMinionSummon : MonoBehaviour
     [Tooltip("플레이어 방향을 중심으로 이 각도(도) 부채꼴 안에 고르게 퍼짐")]
     [SerializeField] private float spreadArc = 150f;
 
+    [Header("연기 (Lay 중 보스 아래쪽에서 칙칙)")]
+    [SerializeField] private bool smokeOnLay = true;
+    [SerializeField] private Color smokeColor = new Color(0.86f, 0.86f, 0.9f, 0.55f);
+    [Tooltip("칙 한 번 사이 간격 (최소, 최대)")]
+    [SerializeField] private Vector2 smokeInterval = new Vector2(0.08f, 0.28f);
+    [Tooltip("한 번 뿜을 때 연달아 칙칙거릴 확률")]
+    [Range(0f, 1f)]
+    [SerializeField] private float smokeDoubleChance = 0.45f;
+    [SerializeField] private int smokePuffsPerJet = 4;
+    [SerializeField] private Vector2 smokeSize = new Vector2(0.6f, 2.4f);
+    [SerializeField] private float smokeSpeed = 5f;
+    [SerializeField] private float smokeLifetime = 0.75f;
+    [Tooltip("보스 전체 폭 중 연기가 나오는 구간 비율")]
+    [Range(0f, 1f)]
+    [SerializeField] private float smokeWidth = 0.7f;
+    [Tooltip("보스 그림 맨 아래에서 이 높이만큼 위에서 연기가 나옴")]
+    [SerializeField] private float smokeBottomOffset = 0.6f;
+
     [Header("이벤트")]
     public UnityEvent<BossMinion> onMinionSpawned;
     public UnityEvent onMinionsActivated;
@@ -53,6 +72,7 @@ public class BossMinionSummon : MonoBehaviour
     private readonly List<Vector2> waitingJitter = new List<Vector2>();
     private readonly List<BossMinion> alive = new List<BossMinion>();
     private Coroutine spawnRoutine;
+    private Coroutine smokeRoutine;
 
     void Awake()
     {
@@ -73,6 +93,7 @@ public class BossMinionSummon : MonoBehaviour
         if (state == BossAnimStates.Laying)
         {
             if (summonOnLay && spawnRoutine == null) spawnRoutine = StartCoroutine(SpawnRoutine());
+            if (smokeOnLay && smokeRoutine == null) smokeRoutine = StartCoroutine(SmokeRoutine());
         }
         else if (state != BossAnimStates.LayDown && waiting.Count > 0)
         {
@@ -124,6 +145,7 @@ public class BossMinionSummon : MonoBehaviour
         var minion = Instantiate(prefab, hide.center, Quaternion.identity);
         minion.name = prefab.name;
         minion.EnterDormant(BehindSortingOrder(), bossColliders);
+        if (smokeOnLay) SpawnSmoke();
 
         var jitter = Random.insideUnitCircle * clusterJitter;
         minion.HoldAt((Vector2)hide.center + jitter, HiddenScale(minion, hide));
@@ -162,8 +184,81 @@ public class BossMinionSummon : MonoBehaviour
             list[i].Spread(offset, spreadTime);
         }
 
+        if (smokeOnLay && list.Count > 0) SpreadSmoke();
+
         alive.RemoveAll(m => m == null);
         onMinionsActivated?.Invoke();
+    }
+
+    // ───────────── 연기 ─────────────
+
+    // 엎드려 있는 동안 보스 아래쪽 여기저기서 칙, 칙칙 짧게 뿜어짐
+    private IEnumerator SmokeRoutine()
+    {
+        while (anim.CurrentState == BossAnimStates.Laying)
+        {
+            SmokeJet(Random.Range(-1f, 1f), 1f);
+            if (Random.value < smokeDoubleChance)
+            {
+                yield return new WaitForSeconds(0.07f);
+                SmokeJet(Random.Range(-1f, 1f), 0.8f);
+            }
+            yield return new WaitForSeconds(Random.Range(smokeInterval.x, smokeInterval.y));
+        }
+        smokeRoutine = null;
+    }
+
+    // 보스 아래쪽 한 지점에서 바깥쪽으로 짧게 뿜는 연기 (side: -1 왼쪽 끝 ~ 1 오른쪽 끝)
+    private void SmokeJet(float side, float strength)
+    {
+        Bounds b = BossBounds();
+        float x = b.center.x + side * b.size.x * smokeWidth * 0.5f;
+        var pos = new Vector3(x, b.min.y + smokeBottomOffset, 0f);
+        float dirX = Mathf.Abs(side) < 0.15f ? Random.Range(-1f, 1f) : Mathf.Sign(side);
+        var dir = new Vector2(dirX, Random.Range(-0.25f, 0.2f));
+        BossFx.Burst(pos, dir, Mathf.Max(1, Mathf.RoundToInt(smokePuffsPerJet * strength)), smokeColor,
+                     smokeSize.x * strength, smokeSize.y * strength, smokeSpeed * strength, 40f, smokeLifetime, SmokeSortingOrder());
+    }
+
+    // 적이 하나 생길 때: 아래쪽 가운데에서 크게 푹 퍼짐
+    private void SpawnSmoke()
+    {
+        Bounds b = BossBounds();
+        var pos = new Vector3(b.center.x, b.min.y + smokeBottomOffset, 0f);
+        var c = smokeColor;
+        c.a = Mathf.Min(1f, c.a * 1.3f);
+        BossFx.Burst(pos, Vector2.left, smokePuffsPerJet + 3, c, smokeSize.x * 1.2f, smokeSize.y * 1.4f, smokeSpeed * 1.2f, 70f, smokeLifetime * 1.2f, SmokeSortingOrder());
+        BossFx.Burst(pos, Vector2.right, smokePuffsPerJet + 3, c, smokeSize.x * 1.2f, smokeSize.y * 1.4f, smokeSpeed * 1.2f, 70f, smokeLifetime * 1.2f, SmokeSortingOrder());
+    }
+
+    // 적들이 퍼져 나올 때: 아래쪽 전체에서 한 번에 크게
+    private void SpreadSmoke()
+    {
+        for (int i = 0; i < 5; i++) SmokeJet(Mathf.Lerp(-1f, 1f, i / 4f), 1.3f);
+        SpawnSmoke();
+    }
+
+    // 연기는 보스 바로 앞(다리를 살짝 덮음), 체력 바보다는 아래
+    private int SmokeSortingOrder()
+    {
+        int max = int.MinValue;
+        foreach (var r in bossRenderers)
+            if (r != null && r.enabled) max = Mathf.Max(max, r.sortingOrder);
+        return max == int.MinValue ? 50 : Mathf.Min(max + 1, 140);
+    }
+
+    // 보스 그림 전체 범위
+    private Bounds BossBounds()
+    {
+        bool found = false;
+        Bounds b = default;
+        foreach (var r in bossRenderers)
+        {
+            if (r == null || !r.enabled || !r.gameObject.activeInHierarchy) continue;
+            if (!found) { b = r.bounds; found = true; }
+            else b.Encapsulate(r.bounds);
+        }
+        return found ? b : HideBounds();
     }
 
     // 몸통 크기 안에 들어가는 축소 배율

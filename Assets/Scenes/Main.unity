@@ -813,11 +813,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -7552582706839291426, guid: 6048317ca8a4b234596d482fb50346a7, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0.01322223
+      value: 0.028982498
       objectReference: {fileID: 0}
     - target: {fileID: -7552582706839291426, guid: 6048317ca8a4b234596d482fb50346a7, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -1.7471381
+      value: -2.4582496
       objectReference: {fileID: 0}
     - target: {fileID: -7552582706839291426, guid: 6048317ca8a4b234596d482fb50346a7, type: 3}
       propertyPath: m_LocalPosition.z
@@ -4498,6 +4498,7 @@ GameObject:
   - component: {fileID: 1154909454}
   - component: {fileID: 1154909455}
   - component: {fileID: 1154909456}
+  - component: {fileID: 1154909457}
   m_Layer: 0
   m_Name: Player
   m_TagString: Player
@@ -4936,6 +4937,34 @@ MonoBehaviour:
   swordColor: {r: 0.35, g: 0.7, b: 1, a: 0.55}
   swordSparkColor: {r: 0.85, g: 0.95, b: 1, a: 0.95}
   swordFxOrder: 148
+--- !u!114 &1154909457
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1154909430}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 471b1e62622d94246a3908354a5e10fd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerBrushTipFx
+  tipPixel: {x: 118, y: 1674}
+  visualName: PlayerVisual
+  headBoneName: bone_1
+  headSpriteName: "\uB808\uC774\uC5B4 4"
+  redColor: {r: 1, g: 0.22, b: 0.18, a: 1}
+  greenColor: {r: 0.3, g: 1, b: 0.35, a: 1}
+  blueColor: {r: 0.25, g: 0.6, b: 1, a: 1}
+  colorBlendTime: 0.15
+  glowSize: 0.75
+  coreSize: 0.2
+  pulseSpeed: 4
+  sortingOrder: 7
+  sparkInterval: 0.07
+  sparkSize: 0.14
+  dripInterval: 0.55
+  dripSize: 0.09
 --- !u!1 &1161314866
 GameObject:
   m_ObjectHideFlags: 0

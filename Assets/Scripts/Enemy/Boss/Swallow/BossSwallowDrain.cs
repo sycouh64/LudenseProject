@@ -114,8 +114,7 @@ public class BossSwallowDrain : MonoBehaviour
     public bool Execute()
     {
         if (Used || !InPhase || !anim.IsAwake || anim.IsBusy) return false;
-        FindTargets();
-        if (player != null) anim.FaceTarget(player.transform.position);
+        // 보스는 좌우반전하지 않음 (원본 방향 유지). 구체는 스포이드가 어느 쪽에 있든 따라감
         if (!anim.PlaySwallow(suckDuration)) return false;
         Used = true;
         activeRun = true;

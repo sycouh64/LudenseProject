@@ -4,6 +4,8 @@
 
 using System;
 using System.Collections.Generic;
+using System.Net.Sockets;
+using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
@@ -115,6 +117,12 @@ namespace realvirtual.MCP
                 return;
 
             _isRunning = false;
+
+            // Release the listening port first. If a tool call is still running when a domain
+            // reload starts, its thread gets aborted and WebSocketServer.Stop() can fail before
+            // it closes the listener. The socket then leaks into the next domain and keeps the
+            // port open without serving it, so the new server must move to base port + 1.
+            ForceCloseListener(_wss);
             try
             {
                 if (_wss != null && !string.IsNullOrEmpty(reason))
@@ -150,10 +158,30 @@ namespace realvirtual.MCP
             {
                 McpLog.Debug($"WS: Error during stop: {ex.Message}");
             }
+            ForceCloseListener(_wss);
             _wss = null;
             _connectedClients = 0;
 
             McpLog.Debug($"WS: Server stopped{(reason != null ? $" (reason: {reason})" : "")}");
+        }
+
+        private static readonly FieldInfo ListenerField =
+            typeof(WebSocketServer).GetField("_listener", BindingFlags.NonPublic | BindingFlags.Instance);
+
+        //! Stops WebSocketServer's internal TcpListener directly so the port is always released.
+        private static void ForceCloseListener(WebSocketServer wss)
+        {
+            if (wss == null || ListenerField == null)
+                return;
+            try
+            {
+                if (ListenerField.GetValue(wss) is TcpListener listener)
+                    listener.Stop();
+            }
+            catch (Exception ex)
+            {
+                McpLog.Debug($"WS: Error closing listener: {ex.Message}");
+            }
         }
 
         //! Called by McpClientBehavior when a client connects

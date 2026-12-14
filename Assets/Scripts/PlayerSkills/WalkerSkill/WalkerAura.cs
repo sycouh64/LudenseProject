@@ -5,9 +5,12 @@ using UnityEngine;
 //  - 플레이어(좌우반전 스케일)와 상관없이 월드 좌표로 따라다님
 public class WalkerAura : MonoBehaviour
 {
+    public enum Style { Fire, Nature, Frost }
+
     private Transform target;
     private SpriteRenderer targetRenderer;
     private Color color;
+    private Style style;
     private SpriteRenderer glow;
     private SpriteRenderer ring;
     private float emberTimer;
@@ -19,19 +22,22 @@ public class WalkerAura : MonoBehaviour
     private const float Flatten = 0.38f;  // 세로 비율 (탑뷰 바닥에 깔린 느낌)
     private const float FadeTime = 0.25f;
 
-    public static WalkerAura Create(Transform target, Color color, int sortingOrder)
+    public static WalkerAura Create(Transform target, Color color, int sortingOrder, Style style = Style.Fire)
     {
         var go = new GameObject("WalkerAura");
         var aura = go.AddComponent<WalkerAura>();
         aura.target = target;
         aura.targetRenderer = target.GetComponentInChildren<SpriteRenderer>();
         aura.color = color;
+        aura.style = style;
 
         aura.glow = BossFx.CreateSprite("Glow", BossFx.SoftSprite, go.transform.position, 1f,
                                         new Color(color.r, color.g, color.b, 0f), sortingOrder, go.transform);
         aura.ring = BossFx.CreateSprite("Ring", BossFx.RingSprite, go.transform.position, 1f,
                                         new Color(color.r, color.g, color.b, 0f), sortingOrder, go.transform);
         aura.LateUpdate();
+        // 켜지는 순간 발밑에서 퍼지는 파동
+        SkillFx.Ring(aura.transform.position, new Color(color.r, color.g, color.b, 0.8f), Width * 0.5f, Width * 2f, 0.4f, sortingOrder + 1, Flatten);
         return aura;
     }
 
@@ -97,9 +103,41 @@ public class WalkerAura : MonoBehaviour
             {
                 emberTimer = Random.Range(0.05f, 0.11f);
                 Vector3 p = transform.position + new Vector3(Random.Range(-Width * 0.4f, Width * 0.4f), Random.Range(-0.15f, 0.1f), 0f);
+                SpawnParticle(p);
+            }
+        }
+    }
+
+    private void SpawnParticle(Vector3 p)
+    {
+        int order = glow.sortingOrder + 3;
+        switch (style)
+        {
+            case Style.Fire:
+            {
+                // 불씨 연기가 피어오름
                 Color c = Random.value < 0.35f ? new Color(1f, 0.65f, 0.2f, 0.6f) : new Color(color.r, color.g, color.b, 0.55f);
                 BossFx.Burst(p, Vector2.up, 1, c, Random.Range(0.18f, 0.32f), Random.Range(0.45f, 0.75f),
-                             Random.Range(1.5f, 2.6f), 25f, Random.Range(0.4f, 0.65f), glow.sortingOrder + 3);
+                             Random.Range(1.5f, 2.6f), 25f, Random.Range(0.4f, 0.65f), order);
+                break;
+            }
+            case Style.Nature:
+            {
+                // 나뭇잎 조각이 발밑에서 위로 흩날림
+                Color c = Random.value < 0.4f ? new Color(0.75f, 1f, 0.35f, 0.85f) : new Color(color.r, color.g, color.b, 0.8f);
+                SkillFx.Shards(p, c, 1, Random.Range(0.14f, 0.22f), Random.Range(1.5f, 2.5f), Random.Range(0.5f, 0.8f), order,
+                               Vector2.up, 70f);
+                break;
+            }
+            case Style.Frost:
+            {
+                // 서리 반짝임 + 차가운 입김
+                if (Random.value < 0.5f)
+                    SkillFx.Flash(p, new Color(0.85f, 0.95f, 1f, 0.8f), 0.08f, 0.35f, 0.3f, order);
+                else
+                    BossFx.Burst(p, Vector2.up, 1, new Color(color.r, color.g, color.b, 0.4f), 0.2f, 0.6f,
+                                 0.8f, 40f, Random.Range(0.4f, 0.6f), order);
+                break;
             }
         }
     }

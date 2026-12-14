@@ -11,6 +11,9 @@ public class NormalAttackProjectile : MonoBehaviour
     private float damage = 5f;
     [SerializeField] private float lifeTime = 5f;
 
+    // 적에게 맞았을 때 위치를 알려줌 (우렴검 명중 이펙트 등)
+    public System.Action<Vector3> onHit;
+
     public void Init(Vector2 dir, float dmg, float spd)
     {
         direction = dir.sqrMagnitude > 0.0001f ? dir.normalized : Vector2.right;
@@ -34,6 +37,7 @@ public class NormalAttackProjectile : MonoBehaviour
         if (other.TryGetComponent<EnemyScript>(out var target))
         {
             target.TakeDamage(damage);
+            onHit?.Invoke(transform.position);
             Destroy(gameObject);
         }
     }

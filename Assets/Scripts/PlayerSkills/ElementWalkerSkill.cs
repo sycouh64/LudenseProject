@@ -15,8 +15,10 @@ public class ElementWalkerSkill : MonoBehaviour
     static StatModifier walkerModifier = null;
 
     [Header("발밑 이펙트")]
-    [Tooltip("불의걸음 사용 중 플레이어 발밑에 깔리는 이펙트 색")]
+    [Tooltip("걸음 스킬 사용 중 플레이어 발밑에 깔리는 이펙트 색")]
     [SerializeField] private Color fireAuraColor = new Color(1f, 0.18f, 0.1f, 1f);
+    [SerializeField] private Color natureAuraColor = new Color(0.3f, 0.9f, 0.2f, 1f);
+    [SerializeField] private Color frostAuraColor = new Color(0.35f, 0.75f, 1f, 1f);
     [Tooltip("발밑 이펙트 정렬 순서 (플레이어보다 아래)")]
     [SerializeField] private int auraSortingOrder = 4;
     private WalkerAura aura;
@@ -38,9 +40,13 @@ public class ElementWalkerSkill : MonoBehaviour
         PlayerStats_Instance.AddModifier(walkerModifier);
         StartCoroutine(UseEnergy(skill));
 
-        // 불의걸음: 발밑에 빨간 이펙트
-        if (skill.SkillElement == SkillElement.Red)
-            aura = WalkerAura.Create(transform, fireAuraColor, auraSortingOrder);
+        // 발밑 이펙트: 불(빨강) / 자연(초록 나뭇잎) / 냉기(파랑 서리)
+        switch (skill.SkillElement)
+        {
+            case SkillElement.Red: aura = WalkerAura.Create(transform, fireAuraColor, auraSortingOrder, WalkerAura.Style.Fire); break;
+            case SkillElement.Green: aura = WalkerAura.Create(transform, natureAuraColor, auraSortingOrder, WalkerAura.Style.Nature); break;
+            case SkillElement.Blue: aura = WalkerAura.Create(transform, frostAuraColor, auraSortingOrder, WalkerAura.Style.Frost); break;
+        }
     }
 
     private IEnumerator UseEnergy(Skill skill)

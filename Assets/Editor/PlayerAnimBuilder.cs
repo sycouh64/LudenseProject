@@ -10,6 +10,9 @@ using UnityEngine.Rendering;
 //    Pixels Per Unit을 바꾸면 이 메뉴를 한 번 눌러 다시 만들어야 한다 (안 그러면 다리가 몸 안으로 들어가 안 보임)
 //  - 현재 PSB의 기본 자세(뼈 위치)와 Pixels Per Unit을 읽어서 같은 모양의 움직임을 다시 만든다
 //  - 씬의 Player/PlayerVisual 발끝을 충돌 박스 바닥에 다시 맞춘다 (크기는 그대로 둠)
+//  - PlayerVisual의 X 크기가 음수(좌우 반전)이면 기울기/다리 방향도 반대로 만들어, 화면에서는 항상 진행 방향으로 달린다
+//
+// 메뉴: Tools > Player > 캐릭터 좌우 반전 -> PlayerVisual을 뒤집고 애니메이션을 다시 만든다
 public static class PlayerAnimBuilder
 {
     const string Psb = "Assets/Sprites/player/player.psb";
@@ -19,6 +22,25 @@ public static class PlayerAnimBuilder
 
     // 아래 움직임 수치는 Pixels Per Unit 100 기준 (u 를 곱해 현재 PPU로 환산)
     static float u = 1f;
+    // 진행 방향(오른쪽) 부호. PlayerVisual이 좌우 반전되어 있으면 -1
+    static float f = 1f;
+
+    [MenuItem("Tools/Player/캐릭터 좌우 반전")]
+    public static void FlipVisual()
+    {
+        var vis = FindVisual();
+        if (vis == null) { Debug.LogError("[PlayerAnimBuilder] Player/PlayerVisual 없음"); return; }
+        Undo.RecordObject(vis, "Flip PlayerVisual");
+        var s = vis.localScale;
+        vis.localScale = new Vector3(-s.x, s.y, s.z);
+        Rebuild();
+    }
+
+    static Transform FindVisual()
+    {
+        var player = GameObject.Find("Player");
+        return player != null ? player.transform.Find(VisualPath) : null;
+    }
 
     [MenuItem("Tools/Player/달리기 애니메이션 다시 만들기")]
     public static void Rebuild()
@@ -29,6 +51,8 @@ public static class PlayerAnimBuilder
         var legSr = prefab.transform.Find("Left_Leg")?.GetComponent<SpriteRenderer>();
         float ppu = legSr != null && legSr.sprite != null ? legSr.sprite.pixelsPerUnit : 100f;
         u = 100f / ppu;
+        var visual = FindVisual();
+        f = visual != null && visual.localScale.x < 0f ? -1f : 1f;
 
         var b1 = prefab.transform.Find("bone_1");
         var b2 = prefab.transform.Find("bone_2");
@@ -40,7 +64,7 @@ public static class PlayerAnimBuilder
         BuildController(AssetDatabase.LoadAssetAtPath<AnimationClip>(Dir + "/PlayerIdle.anim"),
                         AssetDatabase.LoadAssetAtPath<AnimationClip>(Dir + "/PlayerRun.anim"));
         AlignVisual();
-        Debug.Log($"[PlayerAnimBuilder] 완료 (PPU {ppu})");
+        Debug.Log($"[PlayerAnimBuilder] 완료 (PPU {ppu}, {(f < 0f ? "좌우 반전" : "원본 방향")})");
     }
 
     // 발끝을 충돌 박스 바닥에, 망토 중심을 가운데에 맞춤
@@ -73,15 +97,15 @@ public static class PlayerAnimBuilder
         var c = new AnimationClip { name = "PlayerRun", frameRate = 60 };
         const float T = 0.4f, h = T / 4f;
         float bx = body.localPosition.x, by = body.localPosition.y, br = body.localEulerAngles.z;
-        const float lean = -6f;
+        float lean = -6f * f;
         string p = VisualPath + "/bone_1";
 
         Curve(c, p, "m_LocalPosition.y", T,
             (0, by - 0.3f * u), (h, by + 0.55f * u), (2 * h, by - 0.3f * u), (3 * h, by + 0.55f * u), (T, by - 0.3f * u));
         Curve(c, p, "m_LocalPosition.x", T,
-            (0, bx), (h, bx + 0.08f * u), (2 * h, bx), (3 * h, bx - 0.08f * u), (T, bx));
+            (0, bx), (h, bx + 0.08f * u * f), (2 * h, bx), (3 * h, bx - 0.08f * u * f), (T, bx));
         Curve(c, p, "localEulerAnglesRaw.z", T,
-            (0, br + lean), (h, br + lean + 2.5f), (2 * h, br + lean), (3 * h, br + lean - 2.5f), (T, br + lean));
+            (0, br + lean), (h, br + lean + 2.5f * f), (2 * h, br + lean), (3 * h, br + lean - 2.5f * f), (T, br + lean));
 
         Leg(c, VisualPath + "/bone_2", legL, T, 0f);
         Leg(c, VisualPath + "/bone_3", legR, T, 0.5f);
@@ -108,7 +132,7 @@ public static class PlayerAnimBuilder
                 float t = (kf.t + phase + k) * T;
                 if (t < -0.001f || t > T + 0.001f) continue;
                 t = Mathf.Clamp(t, 0f, T);
-                AddKey(rot, t, r + kf.a); AddKey(py, t, y + kf.up * u); AddKey(px, t, x + kf.dx * u);
+                AddKey(rot, t, r + kf.a * f); AddKey(py, t, y + kf.up * u); AddKey(px, t, x + kf.dx * u * f);
             }
         Smooth(rot); Smooth(py); Smooth(px);
         c.SetCurve(path, typeof(Transform), "localEulerAnglesRaw.z", rot);

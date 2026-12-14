@@ -8,6 +8,7 @@ using UnityEngine;
 //  - 등장 연출: 위에서 내려오며 페이드 인, 체력이 0에서 현재 값까지 차오름
 //  - 피격 시: 체력 칸은 즉시 줄고, 뒤의 밝은 잔상 칸이 잠시 후 따라 줄어듦 + 바가 살짝 흔들림
 //  - 보스가 죽으면(오브젝트 파괴/HP 0) 페이드 아웃
+//  - 방어막: 체력 칸 위에 반투명 하늘색 칸으로 겹쳐 표시 (보스 최대 체력 기준 비율), 수치는 체력 옆에 표시
 //
 // UI 구조는 Tools > Boss > Build Boss HP Bar 메뉴(BossHPBarBuilder)로 생성
 [RequireComponent(typeof(CanvasGroup))]
@@ -34,6 +35,11 @@ public class BossHPBar : MonoBehaviour
     [SerializeField] private float hitShakeDuration = 0.15f;
     [SerializeField] private float disappearDuration = 0.6f;
 
+    [Header("방어막")]
+    [SerializeField] private Color shieldColor = new Color(0.4f, 0.8f, 1f, 0.72f);
+    [SerializeField] private Color shieldEdgeColor = new Color(0.9f, 0.98f, 1f, 0.95f);
+    [SerializeField] private string shieldTextColor = "#4FCFFF";
+
     private CanvasGroup group;
     private BossAnimManager bossAnim;
     private Vector2 panelHomePos;
@@ -45,11 +51,15 @@ public class BossHPBar : MonoBehaviour
     private float trailRatio;     // trail 칸이 그리는 비율
     private float trailWait;
     private float shakeTime;
+    private RectTransform shieldBar;
+    private float shieldDisplay;
+    private float lastShield;
 
     void Awake()
     {
         group = GetComponent<CanvasGroup>();
         if (panel != null) panelHomePos = panel.anchoredPosition;
+        CreateShieldBar();
         HideImmediate();
     }
 
@@ -167,6 +177,7 @@ public class BossHPBar : MonoBehaviour
             StopAllCoroutines(); // 등장 연출 중이었다면 중단
             intro = false;
             displayRatio = 0f;
+            shieldDisplay = 0f;
             UpdateHPText(0f);
             ApplyBars();
             StartCoroutine(DisappearRoutine());
@@ -190,6 +201,12 @@ public class BossHPBar : MonoBehaviour
             lastHP = hp;
             displayRatio = CurrentRatio();
         }
+
+        // 방어막: 깎이면 살짝 흔들림, 칸은 부드럽게 따라감
+        float shield = boss.Shield;
+        if (shield < lastShield - 0.01f && shakeTime <= 0f) shakeTime = hitShakeDuration * 0.6f;
+        lastShield = shield;
+        shieldDisplay = Mathf.MoveTowards(shieldDisplay, ShieldRatio(), Time.deltaTime * 1.5f);
 
         // 잔상: 잠시 대기 후 현재 체력까지 줄어듦
         if (trailRatio > displayRatio)
@@ -217,19 +234,70 @@ public class BossHPBar : MonoBehaviour
     {
         SetRatio(fill, displayRatio);
         SetRatio(trail, Mathf.Max(trailRatio, displayRatio));
+        if (shieldBar != null)
+        {
+            SetRatio(shieldBar, shieldDisplay);
+            shieldBar.gameObject.SetActive(shieldDisplay > 0.0005f);
+        }
         UpdateHPText(boss != null ? boss.CurrentHP : 0f);
     }
 
     private void UpdateHPText(float hp)
     {
         if (hpText == null || boss == null) return;
-        hpText.text = $"{Mathf.CeilToInt(Mathf.Max(0f, hp))} / {Mathf.CeilToInt(boss.MaxHP)}";
+        string text = $"{Mathf.CeilToInt(Mathf.Max(0f, hp))} / {Mathf.CeilToInt(boss.MaxHP)}";
+        float shield = boss.IsDead ? 0f : boss.Shield;
+        if (shield > 0f) text = $"<b><color={shieldTextColor}>SHIELD {Mathf.CeilToInt(shield)}</color></b>   " + text;
+        hpText.text = text;
     }
 
     private float CurrentRatio()
     {
         if (boss == null || boss.MaxHP <= 0f) return 0f;
         return Mathf.Clamp01(boss.CurrentHP / boss.MaxHP);
+    }
+
+    private float ShieldRatio()
+    {
+        if (boss == null || boss.MaxHP <= 0f || boss.IsDead) return 0f;
+        return Mathf.Clamp01(boss.Shield / boss.MaxHP);
+    }
+
+    // 체력 칸(Fill) 바로 위에 방어막 칸을 만듦 (눈금보다는 아래)
+    private void CreateShieldBar()
+    {
+        if (fill == null || fill.parent == null) return;
+        var go = new GameObject("Shield", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+        shieldBar = go.GetComponent<RectTransform>();
+        shieldBar.SetParent(fill.parent, false);
+        shieldBar.SetSiblingIndex(fill.GetSiblingIndex() + 1);
+        var img = go.GetComponent<UnityEngine.UI.Image>();
+        img.color = shieldColor;
+        img.raycastTarget = false;
+
+        // 위쪽 밝은 띠 + 오른쪽 끝 하이라이트
+        var edge = new GameObject("Edge", typeof(RectTransform), typeof(UnityEngine.UI.Image)).GetComponent<RectTransform>();
+        edge.SetParent(shieldBar, false);
+        edge.anchorMin = new Vector2(0f, 0.78f);
+        edge.anchorMax = new Vector2(1f, 1f);
+        edge.offsetMin = edge.offsetMax = Vector2.zero;
+        var ei = edge.GetComponent<UnityEngine.UI.Image>();
+        ei.color = shieldEdgeColor;
+        ei.raycastTarget = false;
+
+        var tip = new GameObject("Tip", typeof(RectTransform), typeof(UnityEngine.UI.Image)).GetComponent<RectTransform>();
+        tip.SetParent(shieldBar, false);
+        tip.anchorMin = new Vector2(1f, 0f);
+        tip.anchorMax = new Vector2(1f, 1f);
+        tip.pivot = new Vector2(1f, 0.5f);
+        tip.sizeDelta = new Vector2(4f, 0f);
+        tip.anchoredPosition = Vector2.zero;
+        var ti = tip.GetComponent<UnityEngine.UI.Image>();
+        ti.color = shieldEdgeColor;
+        ti.raycastTarget = false;
+
+        SetRatio(shieldBar, 0f);
+        go.SetActive(false);
     }
 
     // 칸 너비를 앵커로 조절 (스프라이트 없이도 동작)

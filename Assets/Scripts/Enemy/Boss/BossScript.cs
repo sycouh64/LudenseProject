@@ -15,10 +15,18 @@ public class BossScript : EnemyScript
     [Tooltip("앉아있을 때도 첫 공격의 데미지를 받을지")]
     [SerializeField] private bool takeDamageWhileSitting = true;
 
+    [Header("방어막")]
+    [Tooltip("방어막 최대치 (흡입 기믹으로 차오름)")]
+    [SerializeField] private float maxShield = 300f;
+
     public UnityEvent onFirstHit = new UnityEvent(); // 첫 피격으로 전투 시작
     public UnityEvent onDeath = new UnityEvent();
 
     public bool IsDead { get; private set; }
+
+    // 방어막: 피해를 체력보다 먼저 받아냄
+    public float Shield { get; private set; }
+    public float MaxShield => maxShield;
 
     private BossAnimManager bossAnim;
 
@@ -56,6 +64,21 @@ public class BossScript : EnemyScript
             Destroy(frozen);
         }
 
+        // 방어막이 먼저 받아냄. 다 막으면 체력 감소/피격 경직 없음
+        if (Shield > 0f && damage > 0f)
+        {
+            float blocked = Mathf.Min(Shield, damage);
+            Shield -= blocked;
+            damage -= blocked;
+            var fx = GetComponent<BossShieldFx>();
+            if (fx != null)
+            {
+                if (Shield <= 0f) fx.Break();
+                else fx.Hit();
+            }
+            if (damage <= 0f) return;
+        }
+
         currentHP -= damage;
         if (currentHP <= 0f)
         {
@@ -75,6 +98,22 @@ public class BossScript : EnemyScript
         float before = currentHP;
         currentHP = Mathf.Min(MaxHP, currentHP + amount);
         return currentHP - before;
+    }
+
+    // 방어막 충전 (최대치까지). 실제로 늘어난 양을 돌려줌
+    public float AddShield(float amount)
+    {
+        if (IsDead || amount <= 0f) return 0f;
+        float before = Shield;
+        Shield = Mathf.Min(maxShield, Shield + amount);
+        float added = Shield - before;
+        if (added > 0f)
+        {
+            var fx = GetComponent<BossShieldFx>();
+            if (fx == null) fx = gameObject.AddComponent<BossShieldFx>();
+            fx.Charge();
+        }
+        return added;
     }
 
     protected override void Die()

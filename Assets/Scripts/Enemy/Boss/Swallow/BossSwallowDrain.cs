@@ -7,7 +7,7 @@ using UnityEngine.Events;
 //  -> Swallow_Pre -> Swallow_jjuap을 suckDuration 동안 반복
 //  -> 반복하는 동안 플레이어가 drainRadius 안에 있으면 색 에너지를 초당 drainPerSecond씩 빼앗음
 //  -> 빼앗긴 에너지는 플레이어 몸에서 반투명한 작은 구체로 빠져나와 보스 스포이드 끝으로 빨려 들어가 사라짐
-//  -> 구체가 스포이드에 들어갈 때마다 빼앗은 에너지 x healPerEnergy 만큼 보스 체력 회복
+//  -> 구체가 스포이드에 들어갈 때마다 빼앗은 에너지 x shieldPerEnergy 만큼 보스 방어막 충전 (체력 회복 아님)
 //
 // 사용 조건: 보스 체력이 phaseHPRatio(기본 1/3, HP UI 하단 3색 줄의 빨간 구간) 이하일 때, 전투 중 단 한 번
 //  - BossAnimManager.PlaySwallow / BossAnimEvent.Swallow 도 이 컴포넌트를 거치므로 조건을 벗어나면 거부됨
@@ -26,9 +26,9 @@ public class BossSwallowDrain : MonoBehaviour
     [Tooltip("플레이어가 이 거리 안에 있으면 흡입")]
     [SerializeField] private float triggerDistance = 8f;
 
-    [Header("회복")]
-    [Tooltip("빼앗은 에너지 1당 보스 체력 회복량")]
-    [SerializeField] private float healPerEnergy = 0.25f;
+    [Header("방어막")]
+    [Tooltip("빼앗은 에너지 1당 차오르는 보스 방어막")]
+    [SerializeField] private float shieldPerEnergy = 1f;
 
     [Header("흡입")]
     [Tooltip("Swallow_jjuap 반복 시간")]
@@ -71,12 +71,12 @@ public class BossSwallowDrain : MonoBehaviour
     [Header("이벤트")]
     public UnityEvent onSuckStart;          // 흡입 반복 시작
     public UnityEvent<float> onDrain;       // 이번 판정에 빼앗은 총 에너지
-    public UnityEvent<float> onHeal;        // 보스 체력 회복량
+    public UnityEvent<float> onShield;      // 보스 방어막 충전량
     public UnityEvent onSuckEnd;            // 흡입 끝 (Idle 복귀 또는 끊김)
 
     public bool IsSucking { get; private set; }
     public float TotalDrained { get; private set; } // 이번 흡입에서 빼앗은 총량
-    public float TotalHealed { get; private set; }  // 이번 흡입으로 회복한 총량
+    public float TotalShielded { get; private set; } // 이번 흡입으로 충전한 방어막 총량
     public bool Used { get; private set; }          // 이미 사용함 (다시 사용 불가)
     public bool InPhase => boss != null && boss.MaxHP > 0f && !boss.IsDead && boss.CurrentHP / boss.MaxHP <= phaseHPRatio;
 
@@ -148,7 +148,7 @@ public class BossSwallowDrain : MonoBehaviour
         {
             attacking = true;
             TotalDrained = 0f;
-            TotalHealed = 0f;
+            TotalShielded = 0f;
         }
         else if (state == BossAnimStates.SwallowSuck)
         {
@@ -220,29 +220,29 @@ public class BossSwallowDrain : MonoBehaviour
         if (value <= 0f) return 0f;
         float taken = Mathf.Min(value, amount);
         value -= taken;
-        float heal = taken * healPerEnergy;
-        // 구체가 나오면 스포이드에 들어갈 때 회복, 안 나오면 바로 회복
-        if (Random.value <= orbChance) SpawnOrb(from, color, heal);
-        else Heal(heal);
+        float shield = taken * shieldPerEnergy;
+        // 구체가 나오면 스포이드에 들어갈 때 충전, 안 나오면 바로 충전
+        if (Random.value <= orbChance) SpawnOrb(from, color, shield);
+        else AddShield(shield);
         return taken;
     }
 
     // 구체가 스포이드에 들어갔을 때 (BossDrainOrb에서 호출)
-    public void Absorb(float heal, Color color)
+    public void Absorb(float shield, Color color)
     {
-        Heal(heal);
+        AddShield(shield);
         // 스포이드 끝에서 작게 반짝
         BossFx.Burst(TipPosition, Vector2.up, 1, new Color(color.r, color.g, color.b, orbAlpha * 0.8f),
                      orbSize.x * 0.8f, orbSize.y * 1.6f, 0.5f, 360f, 0.25f, orbSortingOrder);
     }
 
-    private void Heal(float amount)
+    private void AddShield(float amount)
     {
         if (boss == null || amount <= 0f || boss.IsDead) return;
-        float healed = boss.Heal(amount);
-        if (healed <= 0f) return;
-        TotalHealed += healed;
-        onHeal?.Invoke(healed);
+        float added = boss.AddShield(amount);
+        if (added <= 0f) return;
+        TotalShielded += added;
+        onShield?.Invoke(added);
     }
 
     private void SpawnOrb(Vector3 from, Color color, float heal)

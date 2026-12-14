@@ -14,8 +14,8 @@ public static class PaintBotAnimatorBuilder
     public static void Build()
     {
         // 클립 로드 및 루프 설정
-        var sitting = LoadClip("Sitting_Idle", true);
-        var standing = LoadClip("Standing_Idle", false);
+        // Sitting_Idle: 앉은 자세에서 일어서는 동작 (마지막 프레임 = Idle 시작 자세)
+        var sittingIdle = LoadClip("Sitting_Idle", false);
         var idle = LoadClip("Idle", true);
         var walkPre = LoadClip("Walk_Pre_Right", false);
         var walkLoop = LoadClip("Walk_Right_Loop", true);
@@ -56,8 +56,10 @@ public static class PaintBotAnimatorBuilder
         foreach (var c in sm.stateMachines) sm.RemoveStateMachine(c.stateMachine);
 
         // 상태 생성
-        var sSitting = AddState(sm, BossAnimStates.Sitting, sitting, 0, 0);
-        var sStand = AddState(sm, BossAnimStates.Stand, standing, 250, 0);
+        // Sitting: Sitting_Idle 첫 프레임에 멈춘 앉은 자세 (이벤트 전까지 유지)
+        var sSitting = AddState(sm, BossAnimStates.Sitting, sittingIdle, 0, 0);
+        sSitting.speed = 0f;
+        var sStand = AddState(sm, BossAnimStates.StandUp, sittingIdle, 250, 0);
         var sIdle = AddState(sm, BossAnimStates.Idle, idle, 500, 0);
         var sWalkPre = AddState(sm, BossAnimStates.WalkStart, walkPre, 750, -100);
         var sWalk = AddState(sm, BossAnimStates.Walk, walkLoop, 1000, -100);
@@ -72,9 +74,9 @@ public static class PaintBotAnimatorBuilder
 
         sm.defaultState = sSitting;
 
-        // 등장: 앉음 -> 기립 -> 대기
-        Trigger(sSitting, sStand, BossAnimParams.Wake, 0.2f);
-        AutoNext(sStand, sIdle, 0.25f);
+        // 등장: 앉음(정지) -(Wake)-> Sitting_Idle 재생 -> 대기
+        Trigger(sSitting, sStand, BossAnimParams.Wake, 0f);
+        AutoNext(sStand, sIdle, 0.1f);
 
         // 이동: 대기 <-> 걷기
         Cond(sIdle, sWalkPre, BossAnimParams.IsWalking, true, 0.15f);
@@ -131,6 +133,10 @@ public static class PaintBotAnimatorBuilder
         if (boss.GetComponent<BossAnimationController>() == null)
         {
             Undo.AddComponent<BossAnimationController>(boss);
+        }
+        if (boss.GetComponent<BossAnimManager>() == null)
+        {
+            Undo.AddComponent<BossAnimManager>(boss);
         }
 
         EditorUtility.SetDirty(boss);

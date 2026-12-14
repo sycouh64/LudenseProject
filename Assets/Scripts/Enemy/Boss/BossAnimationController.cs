@@ -19,7 +19,7 @@ public static class BossAnimParams
 public static class BossAnimStates
 {
     public const string Sitting = "Sitting";
-    public const string Stand = "Stand";
+    public const string StandUp = "StandUp"; // Sitting_Idle 재생 (일어서기)
     public const string Idle = "Idle";
     public const string WalkStart = "WalkStart";
     public const string Walk = "Walk";
@@ -34,7 +34,7 @@ public static class BossAnimStates
 
     public static readonly string[] All =
     {
-        Sitting, Stand, Idle, WalkStart, Walk, LaunchCharge, LaunchShot,
+        Sitting, StandUp, Idle, WalkStart, Walk, LaunchCharge, LaunchShot,
         SwallowCharge, SwallowSuck, LayDown, Laying, GetUp, Hit
     };
 }
@@ -49,13 +49,15 @@ public class BossAnimationController : MonoBehaviour
     [SerializeField] private float defaultLayDuration = 3f; // Lay 후 자동으로 일어나기까지 시간 (0 이하면 수동)
 
     public event Action<string> OnStateEntered; // 모든 상태 진입
+    public event Action OnStandUpStart;         // Sitting_Idle(일어서기) 재생 시작
+    public event Action OnAwakened;             // 일어서기가 끝나고 처음 Idle 도달 (전투 행동 가능)
     public event Action OnLaunchShot;           // 발사 순간 (투사체 생성 타이밍)
     public event Action OnSwallowSuck;          // 흡입 순간 (빨아들이기 판정 타이밍)
     public event Action OnGroggyStart;          // 엎드린 상태 시작
     public event Action OnActionFinished;       // 공격/그로기/피격이 끝나고 Idle로 복귀
 
     public string CurrentState { get; private set; }
-    public bool IsAwake => CurrentState != null && CurrentState != BossAnimStates.Sitting && CurrentState != BossAnimStates.Stand;
+    public bool IsAwake => CurrentState != null && CurrentState != BossAnimStates.Sitting && CurrentState != BossAnimStates.StandUp;
     public bool IsBusy => pendingAction != null || !(CurrentState == BossAnimStates.Idle || CurrentState == BossAnimStates.Walk || CurrentState == BossAnimStates.WalkStart);
     public bool IsGroggy => CurrentState == BossAnimStates.LayDown || CurrentState == BossAnimStates.Laying || CurrentState == BossAnimStates.GetUp;
 
@@ -110,6 +112,9 @@ public class BossAnimationController : MonoBehaviour
 
         switch (current)
         {
+            case BossAnimStates.StandUp:
+                OnStandUpStart?.Invoke();
+                break;
             case BossAnimStates.LaunchShot:
                 OnLaunchShot?.Invoke();
                 break;
@@ -120,17 +125,20 @@ public class BossAnimationController : MonoBehaviour
                 OnGroggyStart?.Invoke();
                 break;
             case BossAnimStates.Idle:
-                if (previous != null && previous != BossAnimStates.Walk && previous != BossAnimStates.WalkStart && previous != BossAnimStates.Stand)
+                if (previous == BossAnimStates.StandUp)
+                    OnAwakened?.Invoke();
+                else if (previous != null && previous != BossAnimStates.Walk && previous != BossAnimStates.WalkStart && previous != BossAnimStates.StandUp)
                     OnActionFinished?.Invoke();
                 break;
         }
     }
 
-    // 앉아있는 보스를 깨움 (전투 시작)
-    public void WakeUp()
+    // 앉아있는 보스를 깨움: Sitting_Idle(일어서기) 재생 후 Idle
+    public bool WakeUp()
     {
-        if (CurrentState != BossAnimStates.Sitting) return;
+        if (CurrentState != BossAnimStates.Sitting) return false;
         anim.SetTrigger(BossAnimParams.Wake);
+        return true;
     }
 
     public void SetWalking(bool walking)

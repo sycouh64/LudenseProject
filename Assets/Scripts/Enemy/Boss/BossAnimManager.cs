@@ -153,18 +153,6 @@ public class BossAnimManager : MonoBehaviour
         return true;
     }
 
-    // 방향을 지정해 걷기 (x < 0: Walk_Pre_Left -> Walk_Left_Loop, x > 0: 오른쪽 클립)
-    public bool StartWalk(float directionX)
-    {
-        if (!IsAwake || IsGroggy) return false;
-        controller.SetWalkDirection(directionX);
-        controller.SetWalking(true);
-        return true;
-    }
-
-    // 걷는 도중 방향만 변경 (반대 방향이면 걷기 시작 동작부터 다시 재생)
-    public void SetWalkDirection(float directionX) => controller.SetWalkDirection(directionX);
-
     public bool StopWalk()
     {
         if (!IsAwake) return false;

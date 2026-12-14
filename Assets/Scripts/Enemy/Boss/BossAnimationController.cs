@@ -8,7 +8,6 @@ public static class BossAnimParams
 {
     public const string Wake = "Wake";
     public const string IsWalking = "IsWalking";
-    public const string WalkLeft = "WalkLeft"; // true면 왼쪽 걷기 클립 사용
     public const string Launch = "Launch";
     public const string Swallow = "Swallow";
     public const string Lay = "Lay";
@@ -24,8 +23,6 @@ public static class BossAnimStates
     public const string Idle = "Idle";
     public const string WalkStart = "WalkStart";
     public const string Walk = "Walk";
-    public const string WalkStartLeft = "WalkStartLeft";
-    public const string WalkLeft = "WalkLeft";
     public const string LaunchCharge = "LaunchCharge";
     public const string LaunchShot = "LaunchShot";
     public const string SwallowCharge = "SwallowCharge";
@@ -37,15 +34,9 @@ public static class BossAnimStates
 
     public static readonly string[] All =
     {
-        Sitting, StandUp, Idle, WalkStart, Walk, WalkStartLeft, WalkLeft, LaunchCharge, LaunchShot,
+        Sitting, StandUp, Idle, WalkStart, Walk, LaunchCharge, LaunchShot,
         SwallowCharge, SwallowSuck, LayDown, Laying, GetUp, Hit
     };
-
-    // 걷기 시작 동작(Walk_Pre_*) 중
-    public static bool IsWalkStart(string state) => state == WalkStart || state == WalkStartLeft;
-    // 걷기 루프(실제로 이동하는 구간) 중
-    public static bool IsWalkLoop(string state) => state == Walk || state == WalkLeft;
-    public static bool IsWalking(string state) => IsWalkStart(state) || IsWalkLoop(state);
 }
 
 [RequireComponent(typeof(Animator))]
@@ -70,7 +61,7 @@ public class BossAnimationController : MonoBehaviour
 
     public string CurrentState { get; private set; }
     public bool IsAwake => CurrentState != null && CurrentState != BossAnimStates.Sitting && CurrentState != BossAnimStates.StandUp;
-    public bool IsBusy => pendingAction != null || !(CurrentState == BossAnimStates.Idle || BossAnimStates.IsWalking(CurrentState));
+    public bool IsBusy => pendingAction != null || !(CurrentState == BossAnimStates.Idle || CurrentState == BossAnimStates.Walk || CurrentState == BossAnimStates.WalkStart);
     public bool IsGroggy => CurrentState == BossAnimStates.LayDown || CurrentState == BossAnimStates.Laying || CurrentState == BossAnimStates.GetUp;
 
     private Animator anim;
@@ -146,7 +137,7 @@ public class BossAnimationController : MonoBehaviour
             case BossAnimStates.Idle:
                 if (previous == BossAnimStates.StandUp)
                     OnAwakened?.Invoke();
-                else if (previous != null && !BossAnimStates.IsWalking(previous) && previous != BossAnimStates.StandUp)
+                else if (previous != null && previous != BossAnimStates.Walk && previous != BossAnimStates.WalkStart && previous != BossAnimStates.StandUp)
                     OnActionFinished?.Invoke();
                 break;
         }
@@ -164,15 +155,6 @@ public class BossAnimationController : MonoBehaviour
     {
         anim.SetBool(BossAnimParams.IsWalking, walking);
     }
-
-    // 걷기 방향 설정 (x < 0: 왼쪽 걷기 클립, x > 0: 오른쪽, 0: 유지). 좌우반전 없이 클립으로만 방향 표현
-    public void SetWalkDirection(float x)
-    {
-        if (Mathf.Approximately(x, 0f)) return;
-        anim.SetBool(BossAnimParams.WalkLeft, x < 0f);
-    }
-
-    public bool WalkingLeft => anim.GetBool(BossAnimParams.WalkLeft);
 
     // x 방향(양수: 오른쪽, 음수: 왼쪽)을 바라보게 함. 원본 클립이 오른쪽 기준
     public void Face(float x)
@@ -269,8 +251,6 @@ public class BossAnimationController : MonoBehaviour
     // 인스펙터 우클릭 메뉴로 테스트 (Play 모드에서)
     [ContextMenu("Test/Wake Up")] void TestWake() => WakeUp();
     [ContextMenu("Test/Walk On")] void TestWalkOn() => SetWalking(true);
-    [ContextMenu("Test/Walk Left On")] void TestWalkLeftOn() { SetWalkDirection(-1f); SetWalking(true); }
-    [ContextMenu("Test/Walk Right On")] void TestWalkRightOn() { SetWalkDirection(1f); SetWalking(true); }
     [ContextMenu("Test/Walk Off")] void TestWalkOff() => SetWalking(false);
     [ContextMenu("Test/Launch")] void TestLaunch() => PlayLaunch();
     [ContextMenu("Test/Swallow")] void TestSwallow() => PlaySwallow();

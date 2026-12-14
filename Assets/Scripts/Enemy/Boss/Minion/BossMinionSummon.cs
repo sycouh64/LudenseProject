@@ -8,7 +8,7 @@ using UnityEngine.Events;
 // Execute() (또는 BossAnimManager.PlayGroggy / BossAnimEvent.Groggy)
 //  -> Lay_Front -> Laying: 엎드려 있는 동안 보스 몸통 한가운데에 Red/Green/Blue 적이 하나씩 생겨 한 곳에 뭉쳐 숨어 있음
 //     (보스보다 뒤에 그려지고, 몸통에 완전히 가려지도록 축소된 채 몸통을 따라다님)
-//  -> Lay_back(일어남)이 끝나면 사방으로 퍼져 나오며 원래 크기가 되고, 체력 바가 뜬 뒤 플레이어에게 이동
+//  -> Lay_back(일어남)이 시작되는 순간 플레이어 쪽으로 퍼져 나오며 원래 크기가 되고, 체력 바가 뜬 뒤 플레이어에게 이동
 //
 // 그로기 애니메이션이 어떤 경로로 시작되든(Laying 진입) 이 컴포넌트가 이어받아 처리한다.
 // 소환된 적은 보스와 충돌하지 않는다.
@@ -74,9 +74,9 @@ public class BossMinionSummon : MonoBehaviour
         {
             if (summonOnLay && spawnRoutine == null) spawnRoutine = StartCoroutine(SpawnRoutine());
         }
-        else if (state != BossAnimStates.LayDown && state != BossAnimStates.GetUp && waiting.Count > 0)
+        else if (state != BossAnimStates.LayDown && waiting.Count > 0)
         {
-            // 일어나기(Lay_back)가 끝남 -> 퍼져 나오기
+            // 일어나기(Lay_back) 시작과 동시에 퍼져 나오기
             SpreadWaiting();
         }
     }
@@ -113,8 +113,9 @@ public class BossMinionSummon : MonoBehaviour
         }
         spawnRoutine = null;
 
-        // 소환하는 사이 이미 일어났다면 바로 퍼지기
-        if (!anim.IsGroggy && waiting.Count > 0) SpreadWaiting();
+        // 소환하는 사이 이미 일어나기 시작했다면 바로 퍼지기
+        string cur = anim.CurrentState;
+        if (cur != BossAnimStates.Laying && cur != BossAnimStates.LayDown && waiting.Count > 0) SpreadWaiting();
     }
 
     private void Spawn(BossMinion prefab)

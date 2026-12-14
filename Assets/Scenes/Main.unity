@@ -4880,6 +4880,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0107069c37f339d498048c41f2998647, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SkillEnergyManager
+  maxEnergy: 100
   redEnergy: 0
   greenEnergy: 0
   blueEnergy: 0
@@ -8258,6 +8259,63 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1794682729}
   m_CullTransparentMesh: 1
+--- !u!1 &1798022663
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1798022665}
+  - component: {fileID: 1798022664}
+  m_Layer: 0
+  m_Name: GameStartScreen
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1798022664
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1798022663}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e0a87bf4109cdf749af41470e4ebc955, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GameStartScreen
+  showOnPlay: 1
+  fadeOutTime: 0.35
+  title: LUDENSE
+  subtitle: 
+  buttonText: START
+  hintText: ENTER / SPACE
+  font: {fileID: 0}
+  dimColor: {r: 0.06, g: 0.06, b: 0.08, a: 0.82}
+  buttonColor: {r: 0.97, g: 0.97, b: 0.97, a: 1}
+  buttonTextColor: {r: 0.1, g: 0.1, b: 0.12, a: 1}
+  red: {r: 1, g: 0.25, b: 0.22, a: 1}
+  green: {r: 0.3, g: 1, b: 0.35, a: 1}
+  blue: {r: 0.3, g: 0.55, b: 1, a: 1}
+--- !u!4 &1798022665
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1798022663}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1801694434
 GameObject:
   m_ObjectHideFlags: 0
@@ -9511,3 +9569,4 @@ SceneRoots:
   - {fileID: 853443627}
   - {fileID: 1013232300}
   - {fileID: 536812749}
+  - {fileID: 1798022665}

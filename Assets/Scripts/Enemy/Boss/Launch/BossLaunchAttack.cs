@@ -57,17 +57,17 @@ public class BossLaunchAttack : MonoBehaviour
     [Tooltip("위험 표시 생성 간격")]
     [SerializeField] private float strikeInterval = 0.35f;
     [Tooltip("첫 번째 낙하는 플레이어 위치, 나머지는 이 반경 안에서 무작위")]
-    [SerializeField] private float strikeScatterRadius = 3.5f;
+    [SerializeField] private float strikeScatterRadius = 5f;
     [Tooltip("낙하 지점끼리 최소 간격")]
-    [SerializeField] private float strikeMinSpacing = 1.8f;
+    [SerializeField] private float strikeMinSpacing = 2.8f;
     [SerializeField] private BossLaunchStrike.Settings strike = new BossLaunchStrike.Settings
     {
-        radius = 1.4f,
+        radius = 2.2f,
         damage = 15f,
         warnStartScale = 0.12f,
         warnGrowTime = 1.2f,
         fallTime = 0.45f,
-        orbDiameter = 1.6f,
+        orbDiameter = 2.2f,
         warnColor = new Color(1f, 0.12f, 0.1f, 0.35f),
         groundSortingOrder = 5,
         orbSortingOrder = 200,

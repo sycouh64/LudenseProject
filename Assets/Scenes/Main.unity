@@ -6872,15 +6872,15 @@ MonoBehaviour:
   mistColor: {r: 1, g: 1, b: 1, a: 0.8}
   strikeDelay: 0.4
   strikeInterval: 0.35
-  strikeScatterRadius: 3.5
-  strikeMinSpacing: 1.8
+  strikeScatterRadius: 5
+  strikeMinSpacing: 2.8
   strike:
-    radius: 1.4
+    radius: 2.2
     damage: 15
     warnStartScale: 0.12
     warnGrowTime: 1.2
     fallTime: 0.45
-    orbDiameter: 1.6
+    orbDiameter: 2.2
     warnColor: {r: 1, g: 0.12, b: 0.1, a: 0.35}
     groundSortingOrder: 5
     orbSortingOrder: 200

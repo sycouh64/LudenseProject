@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 2752754879996585536}
   - component: {fileID: 8787987216336865804}
   - component: {fileID: 4294579807936369089}
+  - component: {fileID: 511058065172999517}
   m_Layer: 7
   m_Name: BlueEnemy
   m_TagString: Enemy
@@ -140,7 +141,30 @@ MonoBehaviour:
   stopGap: 0.05
   artFacesRight: 1
   flipToMoveDirection: 1
+  energyElement: 4
+  energyReward: 50
+  energyOrbCount: 10
   contactDamageInterval: 1
+--- !u!114 &511058065172999517
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3668214340581553224}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9531e68fbb8b38f48b30e598887d603f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MinionInkTrail
+  spacing: 0.45
+  size: 1.2
+  lifetime: 15
+  fadeTime: 3
+  inkColor: {r: 0.05, g: 0.05, b: 0.08, a: 0.9}
+  groundOrder: -400
+  damage: 5
+  damageInterval: 0.6
 --- !u!1 &4170399704487071179
 GameObject:
   m_ObjectHideFlags: 0

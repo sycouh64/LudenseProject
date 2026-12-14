@@ -78,34 +78,38 @@ public static class PaintBotAnimatorBuilder
         Trigger(sSitting, sStand, BossAnimParams.Wake, 0f);
         AutoNext(sStand, sIdle, 0.1f);
 
-        // 이동: 대기 <-> 걷기
+        // 행동 트리거는 대기/걷기 시작/걷기 어디서든 바로 발동.
+        // 행동 요청 시 IsWalking도 false가 되므로, 이동 전이보다 먼저 추가해 우선순위를 높인다.
+        // (전이는 추가된 순서대로 검사됨)
+        foreach (var from in new[] { sIdle, sWalkPre, sWalk })
+        {
+            Trigger(from, sLaunchPre, BossAnimParams.Launch, 0.1f);
+            Trigger(from, sSwallowPre, BossAnimParams.Swallow, 0.1f);
+            Trigger(from, sLayFront, BossAnimParams.Lay, 0.15f);
+            // 피격: 대기/걷기 중에만 경직 (공격·그로기 중에는 슈퍼아머)
+            Trigger(from, sHit, BossAnimParams.Hit, 0.05f);
+        }
+
+        // 이동: 대기 -> Walk_Pre_Right -> Walk_Right_Loop(반복) -> 대기
         Cond(sIdle, sWalkPre, BossAnimParams.IsWalking, true, 0.15f);
-        AutoNext(sWalkPre, sWalk, 0.1f);
         Cond(sWalkPre, sIdle, BossAnimParams.IsWalking, false, 0.15f);
+        AutoNext(sWalkPre, sWalk, 0.1f);
         Cond(sWalk, sIdle, BossAnimParams.IsWalking, false, 0.2f);
 
         // 공격 1: 발사 (충전 -> 발사 -> 대기)
-        Trigger(sIdle, sLaunchPre, BossAnimParams.Launch, 0.1f);
-        Trigger(sWalk, sLaunchPre, BossAnimParams.Launch, 0.1f);
         AutoNext(sLaunchPre, sLaunchShot, 0.05f);
         AutoNext(sLaunchShot, sIdle, 0.2f);
 
         // 공격 2: 삼키기 (준비 -> 쭈압 -> 대기)
-        Trigger(sIdle, sSwallowPre, BossAnimParams.Swallow, 0.1f);
-        Trigger(sWalk, sSwallowPre, BossAnimParams.Swallow, 0.1f);
         AutoNext(sSwallowPre, sSwallow, 0.05f);
         AutoNext(sSwallow, sIdle, 0.2f);
 
         // 그로기: 엎드림 -> 엎드린 상태 유지 -> (GetUp) 일어남 -> 대기
-        Trigger(sIdle, sLayFront, BossAnimParams.Lay, 0.15f);
-        Trigger(sWalk, sLayFront, BossAnimParams.Lay, 0.15f);
         AutoNext(sLayFront, sLaying, 0.1f);
         Trigger(sLaying, sLayBack, BossAnimParams.GetUp, 0.1f);
         AutoNext(sLayBack, sIdle, 0.25f);
 
-        // 피격: 대기/걷기 중에만 경직 (공격·그로기 중에는 슈퍼아머)
-        Trigger(sIdle, sHit, BossAnimParams.Hit, 0.05f);
-        Trigger(sWalk, sHit, BossAnimParams.Hit, 0.05f);
+        // 피격 후 복귀
         AutoNext(sHit, sIdle, 0.15f);
 
         EditorUtility.SetDirty(controller);

@@ -1564,7 +1564,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -7552582706839291426, guid: 9988e212363d7d0418ce9b6062e5ef3c, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -25.901493
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -7552582706839291426, guid: 9988e212363d7d0418ce9b6062e5ef3c, type: 3}
       propertyPath: m_LocalRotation.w
@@ -1607,6 +1607,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: -8653719598885068355, guid: 9988e212363d7d0418ce9b6062e5ef3c, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1613070464}
+    - targetCorrespondingSourceObject: {fileID: -8653719598885068355, guid: 9988e212363d7d0418ce9b6062e5ef3c, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1613070465}
   m_SourcePrefab: {fileID: 4843985084834002234, guid: 9988e212363d7d0418ce9b6062e5ef3c, type: 3}
 --- !u!1 &1613070460 stripped
 GameObject:
@@ -1626,6 +1629,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BossAnimationController
   defaultLayDuration: 3
+  logStateChanges: 0
 --- !u!95 &1613070462
 Animator:
   serializedVersion: 7
@@ -1680,6 +1684,27 @@ MonoBehaviour:
   onActionFinished:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &1613070465
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1613070460}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9bfe9b5679e2df04ca00dd5cb3a1eb71, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossWander
+  moveSpeed: 3
+  arriveDistance: 0.1
+  minMoveDistance: 3
+  maxWalkTime: 8
+  waitTimeRange: {x: 1, y: 2.5}
+  centerOnStartPosition: 1
+  areaCenter: {x: 0, y: 0}
+  areaSize: {x: 16, y: 6}
+  startWhenAwakened: 1
 --- !u!1 &1742417155
 GameObject:
   m_ObjectHideFlags: 0

@@ -48,6 +48,9 @@ public class BossAnimationController : MonoBehaviour
     [Header("그로기")]
     [SerializeField] private float defaultLayDuration = 3f; // Lay 후 자동으로 일어나기까지 시간 (0 이하면 수동)
 
+    [Header("디버그")]
+    [SerializeField] private bool logStateChanges = false; // 상태 전환/행동 요청을 콘솔에 출력
+
     public event Action<string> OnStateEntered; // 모든 상태 진입
     public event Action OnStandUpStart;         // Sitting_Idle(일어서기) 재생 시작
     public event Action OnAwakened;             // 일어서기가 끝나고 처음 Idle 도달 (전투 행동 가능)
@@ -102,12 +105,19 @@ public class BossAnimationController : MonoBehaviour
             return;
         }
 
-        pendingAction = null;
         string previous = CurrentState;
         lastStateHash = hash;
         stateByHash.TryGetValue(hash, out string current);
         CurrentState = current;
 
+        // 요청한 행동의 상태에 실제로 들어갔을 때만 처리 완료
+        // (WalkStart -> Walk 같은 다른 전환으로는 해제하지 않음)
+        if (pendingAction != null && current == ActionEntryState(pendingAction))
+        {
+            pendingAction = null;
+        }
+
+        if (logStateChanges) Debug.Log($"[BossAnim] {Time.time:F2} {previous} -> {current}");
         OnStateEntered?.Invoke(current);
 
         switch (current)
@@ -202,7 +212,12 @@ public class BossAnimationController : MonoBehaviour
     // 대기/걷기 상태에서만 행동 트리거 발동 (트리거가 쌓여 나중에 튀는 것 방지)
     private bool FireAction(string trigger)
     {
-        if (!IsAwake || IsBusy) return false;
+        if (!IsAwake || IsBusy)
+        {
+            if (logStateChanges) Debug.Log($"[BossAnim] {Time.time:F2} {trigger} 거부 (state={CurrentState}, pending={pendingAction})");
+            return false;
+        }
+        if (logStateChanges) Debug.Log($"[BossAnim] {Time.time:F2} {trigger} 요청 (state={CurrentState})");
 
         SetWalking(false);
         foreach (string t in ActionTriggers) anim.ResetTrigger(t);
@@ -210,6 +225,18 @@ public class BossAnimationController : MonoBehaviour
         pendingAction = trigger;
         pendingTime = Time.time;
         return true;
+    }
+
+    private static string ActionEntryState(string trigger)
+    {
+        switch (trigger)
+        {
+            case BossAnimParams.Launch: return BossAnimStates.LaunchCharge;
+            case BossAnimParams.Swallow: return BossAnimStates.SwallowCharge;
+            case BossAnimParams.Lay: return BossAnimStates.LayDown;
+            case BossAnimParams.Hit: return BossAnimStates.Hit;
+            default: return null;
+        }
     }
 
     private IEnumerator GetUpAfter(float duration)

@@ -3142,6 +3142,10 @@ MonoBehaviour:
   smokeLifetime: 0.75
   smokeWidth: 0.7
   smokeBottomOffset: 0.6
+  triggerByHP: 1
+  hpTriggerRatio: 0.6666667
+  smokeOnStandUp: 1
+  standUpSmokeColor: {r: 1, g: 1, b: 1, a: 0.6}
   onMinionSpawned:
     m_PersistentCalls:
       m_Calls: []

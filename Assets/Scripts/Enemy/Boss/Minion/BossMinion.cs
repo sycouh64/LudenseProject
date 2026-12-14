@@ -51,6 +51,9 @@ public class BossMinion : EnemyScript
 
     // 기믹(자폭 등)이 이동을 멈춰 둘 때 true
     public bool MovementLocked { get; set; }
+
+    // 접촉 피해가 들어갔을 때 (기믹 컴포넌트가 추가 효과를 붙일 때 사용, 예: 초록 독)
+    public event System.Action<PlayerHealth> ContactHit;
     public Transform Visual => visual;
     public Transform Player => player;
     public Collider2D PlayerCollider => playerCollider;
@@ -256,7 +259,11 @@ public class BossMinion : EnemyScript
             }
         }
 
-        Vector2 toPlayer = (Vector2)player.position - rb.position;
+        // 피벗(발밑 등)끼리가 아니라 몸(콜라이더)끼리 맞닿도록 몸 중심을 향해 이동
+        // (피벗 기준이면 피벗이 겹쳐도 콜라이더가 떨어져 있어 접촉 피해가 안 들어갔음)
+        Vector2 toPlayer = (body != null && playerCollider != null)
+            ? (Vector2)(playerCollider.bounds.center - body.bounds.center)
+            : (Vector2)player.position - rb.position;
         float dist = toPlayer.magnitude;
         if (dist < 0.01f)
         {
@@ -325,5 +332,6 @@ public class BossMinion : EnemyScript
         if (health == null) return;
         health.TakeDamage(attackDamage);
         nextContactTime = Time.time + contactDamageInterval;
+        ContactHit?.Invoke(health);
     }
 }

@@ -67,6 +67,7 @@ GameObject:
   - component: {fileID: 4329046788388943997}
   - component: {fileID: 1947556462780936608}
   - component: {fileID: 7695313182669473701}
+  - component: {fileID: 3729781392620117631}
   m_Layer: 7
   m_Name: GreenEnemy
   m_TagString: Enemy
@@ -195,7 +196,27 @@ MonoBehaviour:
   stopGap: 0.05
   artFacesRight: 1
   flipToMoveDirection: 1
+  energyElement: 4
+  energyReward: 50
+  energyOrbCount: 10
   contactDamageInterval: 1
+--- !u!114 &3729781392620117631
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8508437504217595822}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6138fb6e8cc4baf4f81ad513561a6e3e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MinionPoisonTouch
+  duration: 4
+  tickDamage: 3
+  tickInterval: 0.5
+  mistInterval: 0.22
+  fxOrder: 140
 --- !u!1001 &7521979651403714177
 PrefabInstance:
   m_ObjectHideFlags: 0

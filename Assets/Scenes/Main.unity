@@ -4663,6 +4663,8 @@ MonoBehaviour:
   PoisonFieldPrefab: {fileID: 2434806321237740901, guid: 944944464fde5a445b758c755372bb40, type: 3}
   FrozenFieldPrefab: {fileID: 8678641728076614859, guid: bd78d873330c811419e61b3f3f850ce5, type: 3}
   elementWalkerSkill: {fileID: 1154909455}
+  projectileSortingOrder: 150
+  fieldSortingOrder: -500
   meteorPrefab: {fileID: 3554375392284406960, guid: c3b3ebd81e2b8b140b34edee1f2b3ec7, type: 3}
 --- !u!114 &1154909445
 MonoBehaviour:
@@ -4816,6 +4818,10 @@ MonoBehaviour:
   damage: 0
   skillElement: 0
   skillDestroyTime: 0
+  fireAuraColor: {r: 1, g: 0.18, b: 0.1, a: 1}
+  natureAuraColor: {r: 0.3, g: 0.9, b: 0.2, a: 1}
+  frostAuraColor: {r: 0.35, g: 0.75, b: 1, a: 1}
+  auraSortingOrder: 4
 --- !u!114 &1154909456
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4835,6 +4841,9 @@ MonoBehaviour:
   firePoint: {fileID: 718237963}
   swordAttackCount: 4
   swordBehindOffset: 0.6
+  swordColor: {r: 0.35, g: 0.7, b: 1, a: 0.55}
+  swordSparkColor: {r: 0.85, g: 0.95, b: 1, a: 0.95}
+  swordFxOrder: 148
 --- !u!1 &1161314866
 GameObject:
   m_ObjectHideFlags: 0
@@ -6648,6 +6657,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: -8653719598885068355, guid: 9988e212363d7d0418ce9b6062e5ef3c, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1613070474}
+    - targetCorrespondingSourceObject: {fileID: -8653719598885068355, guid: 9988e212363d7d0418ce9b6062e5ef3c, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1613070476}
   m_SourcePrefab: {fileID: 4843985084834002234, guid: 9988e212363d7d0418ce9b6062e5ef3c, type: 3}
 --- !u!1 &1613070460 stripped
 GameObject:
@@ -6861,6 +6873,7 @@ MonoBehaviour:
   autoTrigger: 1
   triggerDistance: 9
   autoCooldown: 6
+  requireOnScreen: 0
   screenMargin: 0.5
   muzzleRaiseHeight: 2.5
   shotCount: 5
@@ -6999,6 +7012,24 @@ MonoBehaviour:
   onSuckEnd:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &1613070476
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1613070460}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6e56f767ef068a846b7e983c7f27b6fe, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossOffscreenIndicator
+  arrowColor: {r: 1, g: 0.15, b: 0.12, a: 1}
+  arrowSize: 72
+  edgePadding: 70
+  onScreenMargin: 0.5
+  pulseSpeed: 6
+  canvasSortingOrder: 60
 --- !u!1 &1619898285
 GameObject:
   m_ObjectHideFlags: 0

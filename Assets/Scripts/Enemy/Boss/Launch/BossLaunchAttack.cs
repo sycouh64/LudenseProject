@@ -14,7 +14,8 @@ using UnityEngine.Events;
 //
 // 발사 애니메이션이 어떤 경로로 시작되든(LaunchCharge 상태 진입) 이 컴포넌트가 이어받아 처리한다.
 //
-// 자동 발동: 플레이어와의 거리가 triggerDistance 이상이고, 보스(몸통과 물감통)가 화면 안에 있으면 발사 (쿨타임 적용)
+// 자동 발동: 플레이어와의 거리가 triggerDistance 이상이면 발사 (쿨타임 적용). 보스가 화면 밖이어도 발사함
+//  (requireOnScreen을 켜면 예전처럼 보스가 화면 안에 있을 때만 발사)
 [RequireComponent(typeof(BossAnimationController))]
 public class BossLaunchAttack : MonoBehaviour
 {
@@ -24,6 +25,8 @@ public class BossLaunchAttack : MonoBehaviour
     [SerializeField] private float triggerDistance = 9f;
     [Tooltip("한 번 발사가 끝난 뒤 다시 자동 발사할 수 있을 때까지 시간")]
     [SerializeField] private float autoCooldown = 6f;
+    [Tooltip("켜면 보스(몸통과 물감통)가 화면 안에 있을 때만 자동 발사")]
+    [SerializeField] private bool requireOnScreen = false;
     [Tooltip("화면 안 판정 여유 (화면 가장자리에서 이만큼 안쪽이어야 함)")]
     [SerializeField] private float screenMargin = 0.5f;
     [Tooltip("발사 자세에서 물감통이 올라가는 높이. 이만큼 위까지 화면 안이어야 발사")]
@@ -134,14 +137,14 @@ public class BossLaunchAttack : MonoBehaviour
         }
     }
 
-    // 자동 발사 조건: 깨어있고 다른 행동 중이 아님 + 플레이어가 멀리 있음 + 보스가 화면 안
+    // 자동 발사 조건: 깨어있고 다른 행동 중이 아님 + 플레이어가 멀리 있음 (+ requireOnScreen이면 보스가 화면 안)
     public bool CanAutoLaunch()
     {
         if (!anim.IsAwake || anim.IsBusy) return false;
         if (player == null) player = FindAnyObjectByType<PlayerHealth>();
         if (player == null) return false;
         if (DistanceToPlayer < triggerDistance) return false;
-        return IsBossOnScreen();
+        return !requireOnScreen || IsBossOnScreen();
     }
 
     // 몸통 중심과 (발사 자세로 올라간) 물감통 입구가 모두 카메라 안에 있는지

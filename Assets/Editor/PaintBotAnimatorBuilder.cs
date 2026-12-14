@@ -21,6 +21,10 @@ public static class PaintBotAnimatorBuilder
         var idle = LoadClip("Idle", true);
         var walkPre = LoadClip("Walk_Pre_Right", false);
         var walkLoop = LoadClip("Walk_Right_Loop", true);
+        // 왼쪽 걷기: 오른쪽 클립을 좌우 대칭 변환해 생성 (원본이 바뀌면 다시 빌드하면 갱신됨)
+        PaintBotMirrorClipBuilder.Build();
+        var walkPreLeft = LoadClip("Walk_Pre_Left", false);
+        var walkLoopLeft = LoadClip("Walk_Left_Loop", true);
         var launchPre = LoadClip("Launch_Pre", false);
         var launchShot = LoadClip("Launch_Shot", false);
         var swallowPre = LoadClip("Swallow_Pre", false);
@@ -44,6 +48,7 @@ public static class PaintBotAnimatorBuilder
         }
         controller.AddParameter(BossAnimParams.Wake, AnimatorControllerParameterType.Trigger);
         controller.AddParameter(BossAnimParams.IsWalking, AnimatorControllerParameterType.Bool);
+        controller.AddParameter(BossAnimParams.WalkLeft, AnimatorControllerParameterType.Bool);
         controller.AddParameter(BossAnimParams.Launch, AnimatorControllerParameterType.Trigger);
         controller.AddParameter(BossAnimParams.Swallow, AnimatorControllerParameterType.Trigger);
         controller.AddParameter(BossAnimParams.Lay, AnimatorControllerParameterType.Trigger);
@@ -64,6 +69,8 @@ public static class PaintBotAnimatorBuilder
         var sIdle = AddState(sm, BossAnimStates.Idle, idle, 500, 0);
         var sWalkPre = AddState(sm, BossAnimStates.WalkStart, walkPre, 750, -100);
         var sWalk = AddState(sm, BossAnimStates.Walk, walkLoop, 1000, -100);
+        var sWalkPreLeft = AddState(sm, BossAnimStates.WalkStartLeft, walkPreLeft, 750, -300);
+        var sWalkLeft = AddState(sm, BossAnimStates.WalkLeft, walkLoopLeft, 1000, -300);
         var sLaunchPre = AddState(sm, BossAnimStates.LaunchCharge, launchPre, 750, 100);
         var sLaunchShot = AddState(sm, BossAnimStates.LaunchShot, launchShot, 1000, 100);
         var sSwallowPre = AddState(sm, BossAnimStates.SwallowCharge, swallowPre, 750, 200);
@@ -82,7 +89,7 @@ public static class PaintBotAnimatorBuilder
         // 행동 트리거는 대기/걷기 시작/걷기 어디서든 바로 발동.
         // 행동 요청 시 IsWalking도 false가 되므로, 이동 전이보다 먼저 추가해 우선순위를 높인다.
         // (전이는 추가된 순서대로 검사됨)
-        foreach (var from in new[] { sIdle, sWalkPre, sWalk })
+        foreach (var from in new[] { sIdle, sWalkPre, sWalk, sWalkPreLeft, sWalkLeft })
         {
             Trigger(from, sLaunchPre, BossAnimParams.Launch, 0.1f);
             Trigger(from, sSwallowPre, BossAnimParams.Swallow, 0.1f);
@@ -91,11 +98,24 @@ public static class PaintBotAnimatorBuilder
             Trigger(from, sHit, BossAnimParams.Hit, 0.05f);
         }
 
-        // 이동: 대기 -> Walk_Pre_Right -> Walk_Right_Loop(반복) -> 대기
-        Cond(sIdle, sWalkPre, BossAnimParams.IsWalking, true, 0.15f);
+        // 이동: 대기 -> Walk_Pre_(Right/Left) -> Walk_(Right/Left)_Loop(반복) -> 대기
+        // 방향은 WalkLeft(bool)로 결정
+        Cond2(sIdle, sWalkPre, BossAnimParams.IsWalking, true, BossAnimParams.WalkLeft, false, 0.15f);
+        Cond2(sIdle, sWalkPreLeft, BossAnimParams.IsWalking, true, BossAnimParams.WalkLeft, true, 0.15f);
+
         Cond(sWalkPre, sIdle, BossAnimParams.IsWalking, false, 0.15f);
         AutoNext(sWalkPre, sWalk, 0.1f);
         Cond(sWalk, sIdle, BossAnimParams.IsWalking, false, 0.2f);
+
+        Cond(sWalkPreLeft, sIdle, BossAnimParams.IsWalking, false, 0.15f);
+        AutoNext(sWalkPreLeft, sWalkLeft, 0.1f);
+        Cond(sWalkLeft, sIdle, BossAnimParams.IsWalking, false, 0.2f);
+
+        // 걷는 도중 방향이 바뀌면 반대 방향 걷기 시작 동작으로 전환
+        foreach (var from in new[] { sWalkPre, sWalk })
+            Cond(from, sWalkPreLeft, BossAnimParams.WalkLeft, true, 0.2f);
+        foreach (var from in new[] { sWalkPreLeft, sWalkLeft })
+            Cond(from, sWalkPre, BossAnimParams.WalkLeft, false, 0.2f);
 
         // 공격 1: 발사 (충전 -> 발사 -> 대기)
         AutoNext(sLaunchPre, sLaunchShot, 0.05f);
@@ -232,6 +252,16 @@ public static class PaintBotAnimatorBuilder
         t.hasFixedDuration = true;
         t.duration = duration;
         t.AddCondition(AnimatorConditionMode.If, 0, trigger);
+    }
+
+    static void Cond2(AnimatorState from, AnimatorState to, string paramA, bool valueA, string paramB, bool valueB, float duration)
+    {
+        var t = from.AddTransition(to);
+        t.hasExitTime = false;
+        t.hasFixedDuration = true;
+        t.duration = duration;
+        t.AddCondition(valueA ? AnimatorConditionMode.If : AnimatorConditionMode.IfNot, 0, paramA);
+        t.AddCondition(valueB ? AnimatorConditionMode.If : AnimatorConditionMode.IfNot, 0, paramB);
     }
 
     static void Cond(AnimatorState from, AnimatorState to, string boolParam, bool value, float duration)

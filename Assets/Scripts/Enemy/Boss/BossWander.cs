@@ -3,8 +3,9 @@ using UnityEngine;
 
 // 보스(PaintBot)가 이동 범위 안에서 무작위 지점을 골라 왔다갔다 하는 컴포넌트
 //
-// 흐름: 대기(Idle) -> 목표 지점 선택 -> Walk_Pre_Right(걷기 시작) -> Walk_Right_Loop 반복하며 이동 -> 도착 -> 대기 ...
-//  - 걷는 동안 좌우반전하지 않는다 (원본 방향 유지).
+// 흐름: 대기(Idle) -> 목표 지점 선택 -> Walk_Pre_(Right/Left)(걷기 시작) -> Walk_(Right/Left)_Loop 반복하며 이동 -> 도착 -> 대기 ...
+//  - 좌우반전 대신 목표 방향에 맞는 걷기 클립(오른쪽/왼쪽)을 재생한다.
+//  - 거의 위아래로만 움직일 때는 직전 방향을 유지한다 (verticalDirectionThreshold).
 //  - 이동은 걷기 루프(Walk) 상태에서만 한다. Walk_Pre 동안은 제자리에서 걷기 준비 동작만 재생.
 //  - 공격/그로기/피격 등 다른 행동이 시작되면 이동을 멈추고, 행동이 끝나면 다시 배회한다.
 //  - 기믹 스크립트는 Pause()/Resume()으로 배회를 멈추거나, MoveTo()로 원하는 지점까지 걷게 할 수 있다.
@@ -21,6 +22,8 @@ public class BossWander : MonoBehaviour
     [SerializeField] private float minMoveDistance = 3f;
     [Tooltip("목표까지 이 시간 안에 못 가면(벽 등에 막힘) 포기하고 새 지점 선택")]
     [SerializeField] private float maxWalkTime = 8f;
+    [Tooltip("목표까지의 x 거리가 이 값보다 작으면(거의 위아래 이동) 걷기 방향을 바꾸지 않음")]
+    [SerializeField] private float verticalDirectionThreshold = 0.5f;
 
     [Header("대기")]
     [Tooltip("도착 후 다음 이동까지 대기 시간 (최소, 최대)")]
@@ -160,10 +163,10 @@ public class BossWander : MonoBehaviour
             return;
         }
 
-        // Walk_Pre_Right 재생 중에는 제자리, 걷기 루프에서만 이동
-        if (anim.CurrentState != BossAnimStates.Walk) return;
+        // Walk_Pre 재생 중에는 제자리, 걷기 루프에서만 이동
+        if (!BossAnimStates.IsWalkLoop(anim.CurrentState)) return;
 
-        // 좌우반전 없이 원래 방향 그대로 이동. 빙결 등 디버프로 느려지면 속도 반영
+        // 빙결 등 디버프로 느려지면 속도 반영
         float speed = moveSpeed * SpeedMultiplier();
         Vector2 step = Vector2.ClampMagnitude(toTarget.normalized * speed * Time.deltaTime, toTarget.magnitude);
 
@@ -177,7 +180,9 @@ public class BossWander : MonoBehaviour
         walkTimer = 0f;
         state = WanderState.Walking;
 
-        if (!anim.StartWalk())
+        float dx = point.x - CurrentPosition().x;
+        bool started = Mathf.Abs(dx) >= verticalDirectionThreshold ? anim.StartWalk(dx) : anim.StartWalk();
+        if (!started)
         {
             // 아직 걸을 수 없는 상태면 잠시 후 재시도
             EnterWaiting(0.2f);

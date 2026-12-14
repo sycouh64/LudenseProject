@@ -62,27 +62,28 @@ public class SkillList : MonoBehaviour
         new WeolyeomSword()
     };
 
+    // 생성자 인자 순서: (이름, 색, 종류, 피해량, 에너지 비용, 속도, 지속시간)
     public class FireBall : Skill
     {
-        public FireBall() : base("파이어볼", SkillElement.Red, SkillType.Attack, 15, 0, 10, 5) { }
+        public FireBall() : base("파이어볼", SkillElement.Red, SkillType.Attack, 15, 10, 10, 5) { }
     }
 
     public class Meteor : Skill
     {
-        public Meteor() : base("메테오", SkillElement.Red, SkillType.Attack, 50, 0, 10, 10) { }
+        public Meteor() : base("메테오", SkillElement.Red, SkillType.Attack, 50, 25, 10, 10) { }
     }
 
     public class IcicleShot : Skill
     {
-        public IcicleShot() : base("고드름발사", SkillElement.Blue, SkillType.Attack, 12, 0, 30, 5) { }
+        public IcicleShot() : base("고드름발사", SkillElement.Blue, SkillType.Attack, 12, 10, 30, 5) { }
     }
     public class RisingVine : Skill
     {
-        public RisingVine() : base("솟아오르는덩쿨", SkillElement.Green, SkillType.CC, 10, 0, 30, 5) { }
+        public RisingVine() : base("솟아오르는덩쿨", SkillElement.Green, SkillType.CC, 10, 15, 30, 5) { }
     }
     public class LeafStorm : Skill
     {
-        public LeafStorm() : base("리프스톰", SkillElement.Green, SkillType.Attack, 10, 0, 20, 5) { }
+        public LeafStorm() : base("리프스톰", SkillElement.Green, SkillType.Attack, 10, 10, 20, 5) { }
     }
     public class FireWallker : Skill
     {

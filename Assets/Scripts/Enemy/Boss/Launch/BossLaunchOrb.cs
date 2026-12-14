@@ -31,7 +31,7 @@ public class BossLaunchOrb : MonoBehaviour
         trailTimer -= Time.deltaTime;
         if (trailTimer <= 0f)
         {
-            trailTimer = 0.035f;
+            trailTimer = 0.012f;
             float d = transform.localScale.x;
             BossFx.Burst(transform.position, -velocity, 1, new Color(0.85f, 0.85f, 0.85f, 0.35f),
                          d * 0.6f, d * 1.2f, 1f, 40f, 0.35f, trailOrder);

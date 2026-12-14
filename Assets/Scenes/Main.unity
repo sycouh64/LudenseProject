@@ -3059,8 +3059,8 @@ MonoBehaviour:
   muzzleBonePath: left_leg/left_hand_1/left_hand_2
   muzzleLocalOffset: {x: 1.3, y: 0}
   orbDiameter: 1.1
-  orbSpeed: 16
-  orbAcceleration: 18
+  orbSpeed: 45
+  orbAcceleration: 90
   launchUpBias: 0.75
   launchSpreadDegrees: 12
   mistPuffCount: 9

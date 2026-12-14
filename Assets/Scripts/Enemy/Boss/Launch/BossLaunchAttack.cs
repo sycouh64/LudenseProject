@@ -13,9 +13,22 @@ using UnityEngine.Events;
 //  -> 모든 구체가 사라지면 플레이어 주변에 붉은 위험 표시가 생겨 커지고, 다 커지면 그 자리에 구체가 떨어져 피해
 //
 // 발사 애니메이션이 어떤 경로로 시작되든(LaunchCharge 상태 진입) 이 컴포넌트가 이어받아 처리한다.
+//
+// 자동 발동: 플레이어와의 거리가 triggerDistance 이상이고, 보스(몸통과 물감통)가 화면 안에 있으면 발사 (쿨타임 적용)
 [RequireComponent(typeof(BossAnimationController))]
 public class BossLaunchAttack : MonoBehaviour
 {
+    [Header("자동 발동")]
+    [SerializeField] private bool autoTrigger = true;
+    [Tooltip("플레이어가 이 거리 이상 떨어지면 발사")]
+    [SerializeField] private float triggerDistance = 9f;
+    [Tooltip("한 번 발사가 끝난 뒤 다시 자동 발사할 수 있을 때까지 시간")]
+    [SerializeField] private float autoCooldown = 6f;
+    [Tooltip("화면 안 판정 여유 (화면 가장자리에서 이만큼 안쪽이어야 함)")]
+    [SerializeField] private float screenMargin = 0.5f;
+    [Tooltip("발사 자세에서 물감통이 올라가는 높이. 이만큼 위까지 화면 안이어야 발사")]
+    [SerializeField] private float muzzleRaiseHeight = 2.5f;
+
     [Header("발사")]
     [Tooltip("Launch_Shot 반복 횟수 = 발사 구체 수")]
     [SerializeField] private int shotCount = 5;
@@ -27,8 +40,8 @@ public class BossLaunchAttack : MonoBehaviour
     [Tooltip("본 로컬 좌표 기준 물감통 입구 위치")]
     [SerializeField] private Vector2 muzzleLocalOffset = new Vector2(1.3f, 0f);
     [SerializeField] private float orbDiameter = 1.1f;
-    [SerializeField] private float orbSpeed = 16f;
-    [SerializeField] private float orbAcceleration = 18f;
+    [SerializeField] private float orbSpeed = 45f;
+    [SerializeField] private float orbAcceleration = 90f;
     [Tooltip("물감통 방향과 위쪽 방향 섞는 비율 (0: 물감통 방향, 1: 수직 위)")]
     [Range(0f, 1f)]
     [SerializeField] private float launchUpBias = 0.75f;
@@ -84,10 +97,14 @@ public class BossLaunchAttack : MonoBehaviour
     private bool shooting;
     private Coroutine strikeRoutine;
     private readonly List<Vector2> strikePoints = new List<Vector2>();
+    private float nextAutoTime;
+    private Collider2D bodyCollider;
+    private PlayerHealth player;
 
     void Awake()
     {
         anim = GetComponent<BossAnimationController>();
+        bodyCollider = GetComponent<Collider2D>();
         muzzleBone = transform.Find(muzzleBonePath);
         if (muzzleBone == null)
             Debug.LogWarning($"[BossLaunchAttack] 물감통 본을 찾지 못함: {muzzleBonePath}. 보스 위치에서 발사");
@@ -103,6 +120,50 @@ public class BossLaunchAttack : MonoBehaviour
     {
         if (IsAttacking) return false;
         return anim.PlayLaunch();
+    }
+
+    // 보스 몸통 중심 (콜라이더 기준)
+    public Vector2 BodyCenter => bodyCollider != null ? (Vector2)bodyCollider.bounds.center : (Vector2)transform.position;
+
+    public float DistanceToPlayer
+    {
+        get
+        {
+            if (player == null) player = FindAnyObjectByType<PlayerHealth>();
+            return player != null ? Vector2.Distance(BodyCenter, player.transform.position) : 0f;
+        }
+    }
+
+    // 자동 발사 조건: 깨어있고 다른 행동 중이 아님 + 플레이어가 멀리 있음 + 보스가 화면 안
+    public bool CanAutoLaunch()
+    {
+        if (!anim.IsAwake || anim.IsBusy) return false;
+        if (player == null) player = FindAnyObjectByType<PlayerHealth>();
+        if (player == null) return false;
+        if (DistanceToPlayer < triggerDistance) return false;
+        return IsBossOnScreen();
+    }
+
+    // 몸통 중심과 (발사 자세로 올라간) 물감통 입구가 모두 카메라 안에 있는지
+    public bool IsBossOnScreen()
+    {
+        var cam = Camera.main;
+        if (cam == null) return true;
+        Vector3 muzzle = MuzzlePosition + Vector3.up * muzzleRaiseHeight;
+        return InView(cam, BodyCenter) && InView(cam, muzzle);
+    }
+
+    private bool InView(Camera cam, Vector3 worldPos)
+    {
+        if (cam.orthographic)
+        {
+            float h = cam.orthographicSize - screenMargin;
+            float w = cam.orthographicSize * cam.aspect - screenMargin;
+            Vector3 c = cam.transform.position;
+            return Mathf.Abs(worldPos.x - c.x) <= w && Mathf.Abs(worldPos.y - c.y) <= h;
+        }
+        Vector3 v = cam.WorldToViewportPoint(worldPos);
+        return v.z > 0f && v.x >= 0f && v.x <= 1f && v.y >= 0f && v.y <= 1f;
     }
 
     // 물감통 입구 월드 좌표
@@ -147,6 +208,11 @@ public class BossLaunchAttack : MonoBehaviour
 
     void Update()
     {
+        if (autoTrigger && !IsAttacking && Time.time >= nextAutoTime && CanAutoLaunch())
+        {
+            Execute();
+        }
+
         if (!shooting || anim.CurrentState != BossAnimStates.LaunchShot) return;
 
         float nt = anim.CurrentNormalizedTime;
@@ -225,6 +291,7 @@ public class BossLaunchAttack : MonoBehaviour
     private void FinishAttack()
     {
         IsAttacking = false;
+        nextAutoTime = Time.time + autoCooldown;
         shotsFired = 0;
         onAttackFinished?.Invoke();
     }
@@ -258,6 +325,11 @@ public class BossLaunchAttack : MonoBehaviour
         Gizmos.color = Color.cyan;
         Gizmos.DrawWireSphere(p, orbDiameter * 0.5f);
         Gizmos.DrawLine(p, p + bone.right * 1.5f);
+
+        // 자동 발사 거리
+        Gizmos.color = new Color(1f, 0.3f, 0.2f, 0.6f);
+        Vector3 c = bodyCollider != null ? bodyCollider.bounds.center : (GetComponent<Collider2D>() is Collider2D col ? col.bounds.center : transform.position);
+        Gizmos.DrawWireSphere(c, triggerDistance);
     }
 
     [ContextMenu("Test/Execute Launch")] void TestExecute() => Execute();

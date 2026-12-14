@@ -56,7 +56,7 @@ public class BossAnimationController : MonoBehaviour
 
     public string CurrentState { get; private set; }
     public bool IsAwake => CurrentState != null && CurrentState != BossAnimStates.Sitting && CurrentState != BossAnimStates.Stand;
-    public bool IsBusy => !(CurrentState == BossAnimStates.Idle || CurrentState == BossAnimStates.Walk || CurrentState == BossAnimStates.WalkStart);
+    public bool IsBusy => pendingAction != null || !(CurrentState == BossAnimStates.Idle || CurrentState == BossAnimStates.Walk || CurrentState == BossAnimStates.WalkStart);
     public bool IsGroggy => CurrentState == BossAnimStates.LayDown || CurrentState == BossAnimStates.Laying || CurrentState == BossAnimStates.GetUp;
 
     private Animator anim;
@@ -64,6 +64,15 @@ public class BossAnimationController : MonoBehaviour
     private readonly Dictionary<int, string> stateByHash = new Dictionary<int, string>();
     private int lastStateHash;
     private Coroutine getUpRoutine;
+
+    // 트리거를 걸었지만 아직 상태가 바뀌지 않은 행동 (같은 프레임 중복 입력 방지)
+    private const float PendingTimeout = 0.5f;
+    private static readonly string[] ActionTriggers =
+    {
+        BossAnimParams.Launch, BossAnimParams.Swallow, BossAnimParams.Lay, BossAnimParams.Hit
+    };
+    private string pendingAction;
+    private float pendingTime;
 
     void Awake()
     {
@@ -80,8 +89,18 @@ public class BossAnimationController : MonoBehaviour
     {
         // 상태 변경 감지 후 이벤트 발생
         int hash = anim.GetCurrentAnimatorStateInfo(0).fullPathHash;
-        if (hash == lastStateHash) return;
+        if (hash == lastStateHash)
+        {
+            // 트리거가 소비되지 않고 남아있으면 나중에 엉뚱하게 발동하지 않도록 정리
+            if (pendingAction != null && !anim.IsInTransition(0) && Time.time - pendingTime > PendingTimeout)
+            {
+                anim.ResetTrigger(pendingAction);
+                pendingAction = null;
+            }
+            return;
+        }
 
+        pendingAction = null;
         string previous = CurrentState;
         lastStateHash = hash;
         stateByHash.TryGetValue(hash, out string current);
@@ -146,6 +165,7 @@ public class BossAnimationController : MonoBehaviour
     public bool PlayLay(float duration = -1f)
     {
         if (!FireAction(BossAnimParams.Lay)) return false;
+        anim.ResetTrigger(BossAnimParams.GetUp);
 
         if (duration < 0f) duration = defaultLayDuration;
         if (getUpRoutine != null) StopCoroutine(getUpRoutine);
@@ -160,6 +180,8 @@ public class BossAnimationController : MonoBehaviour
             StopCoroutine(getUpRoutine);
             getUpRoutine = null;
         }
+        // 그로기 중이 아니면 트리거가 남아 다음 그로기를 즉시 끝내버리므로 무시
+        if (!IsGroggy && pendingAction != BossAnimParams.Lay) return;
         anim.SetTrigger(BossAnimParams.GetUp);
     }
 
@@ -175,7 +197,10 @@ public class BossAnimationController : MonoBehaviour
         if (!IsAwake || IsBusy) return false;
 
         SetWalking(false);
+        foreach (string t in ActionTriggers) anim.ResetTrigger(t);
         anim.SetTrigger(trigger);
+        pendingAction = trigger;
+        pendingTime = Time.time;
         return true;
     }
 

@@ -49,6 +49,14 @@ public class BossMinion : EnemyScript
     public bool IsActive => State == MinionState.Active;
     public bool IsDormant => State == MinionState.Dormant;
 
+    // 기믹(자폭 등)이 이동을 멈춰 둘 때 true
+    public bool MovementLocked { get; set; }
+    public Transform Visual => visual;
+    public Transform Player => player;
+    public Collider2D PlayerCollider => playerCollider;
+    // 몸통 중심 (월드)
+    public Vector3 BodyCenter => body != null ? (Vector3)body.bounds.center : transform.position;
+
     // 그림 중심(루트 기준, 크기 1일 때)과 크기
     public Vector2 VisualLocalCenter { get; private set; }
     public Vector2 VisualSize { get; private set; } = Vector2.one;
@@ -154,10 +162,23 @@ public class BossMinion : EnemyScript
     // ───────────── 루프 ─────────────
 
     // 처치: 그 자리에서 색 에너지 구체가 튀어나와 플레이어에게 날아감
+    private bool noReward;
+
+    // 처치 보상 없이 사라짐 (자폭 등)
+    public void DieWithoutReward()
+    {
+        noReward = true;
+        Die();
+    }
+
+    // 걷기/대기 애니메이션 전환 (기믹용)
+    public void PlayIdle() => PlayState(idleStateName);
+    public void PlayWalk() => PlayState(walkStateName);
+
     protected override void Die()
     {
         if (isDead) return;
-        if (State == MinionState.Active || State == MinionState.Spreading)
+        if (!noReward && (State == MinionState.Active || State == MinionState.Spreading))
         {
             Vector3 from = body != null ? (Vector3)body.bounds.center : transform.position;
             MinionEnergyOrb.SpawnReward(from, ResolveElement(), energyReward, energyOrbCount);
@@ -217,7 +238,7 @@ public class BossMinion : EnemyScript
                 return;
         }
 
-        if (player == null)
+        if (player == null || MovementLocked)
         {
             rb.linearVelocity = Vector2.zero;
             return;

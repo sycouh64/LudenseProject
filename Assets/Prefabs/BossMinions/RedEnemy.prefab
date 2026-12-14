@@ -67,6 +67,7 @@ GameObject:
   - component: {fileID: 1884524163572762181}
   - component: {fileID: 288820783179118009}
   - component: {fileID: 8846662743169097431}
+  - component: {fileID: 6380344021166589281}
   m_Layer: 7
   m_Name: RedEnemy
   m_TagString: Enemy
@@ -195,7 +196,32 @@ MonoBehaviour:
   stopGap: 0.05
   artFacesRight: 0
   flipToMoveDirection: 1
+  energyElement: 4
+  energyReward: 50
+  energyOrbCount: 10
   contactDamageInterval: 1
+--- !u!114 &6380344021166589281
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4459736368402732449}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9820b67e38c3de942a92b3904021a574, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MinionSelfDestruct
+  triggerDistance: 3.2
+  fuseTime: 1.4
+  blastRadius: 3
+  damage: 25
+  shakeStrength: 0.35
+  warnColor: {r: 1, g: 0.15, b: 0.1, a: 1}
+  fireColor: {r: 1, g: 0.55, b: 0.15, a: 1}
+  swell: 1.3
+  groundOrder: -400
+  fxOrder: 150
 --- !u!1001 &3701166232333026876
 PrefabInstance:
   m_ObjectHideFlags: 0

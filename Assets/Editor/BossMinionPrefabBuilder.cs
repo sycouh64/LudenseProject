@@ -22,17 +22,18 @@ public static class BossMinionPrefabBuilder
     {
         public string name, psb, controller, walkClip, idleClip;
         public float hp, speed, damage;
+        public bool facesRight; // 원본 그림이 오른쪽을 보고 있는지
         public Color barColor;
     }
 
     static readonly MinionDef[] Defs =
     {
         new MinionDef { name = "RedEnemy",   psb = "RedEnemy.psb",    controller = "RedEnemy.controller",    walkClip = "RedEnemyWalk",   idleClip = "RedEnemyIdle",
-                        hp = 40f, speed = 2.6f, damage = 10f, barColor = new Color(0.86f, 0.15f, 0.2f) },
+                        hp = 40f, speed = 2.6f, damage = 10f, facesRight = false, barColor = new Color(0.86f, 0.15f, 0.2f) },
         new MinionDef { name = "GreenEnemy", psb = "GreenEnemy.psb",  controller = "GreenEnemy.controller",  walkClip = "GreenEnemyWalk", idleClip = "GreenEnemyIdle",
-                        hp = 40f, speed = 2.6f, damage = 10f, barColor = new Color(0.86f, 0.15f, 0.2f) },
+                        hp = 40f, speed = 2.6f, damage = 10f, facesRight = true, barColor = new Color(0.86f, 0.15f, 0.2f) },
         new MinionDef { name = "BlueEnemy",  psb = "BlueEnemy_1.psb", controller = "BlueEnemy_1.controller", walkClip = "BlueEnemyWalk",  idleClip = "BlueEnemyIdle",
-                        hp = 40f, speed = 2.6f, damage = 10f, barColor = new Color(0.86f, 0.15f, 0.2f) },
+                        hp = 40f, speed = 2.6f, damage = 10f, facesRight = true, barColor = new Color(0.86f, 0.15f, 0.2f) },
     };
 
     [MenuItem("Tools/Boss/Build Minion Prefabs")]
@@ -129,6 +130,7 @@ public static class BossMinionPrefabBuilder
             so.FindProperty("originalSpeed").floatValue = def.speed;
             so.FindProperty("currentSpeed").floatValue = def.speed;
             so.FindProperty("attackDamage").floatValue = def.damage;
+            so.FindProperty("artFacesRight").boolValue = def.facesRight;
             so.FindProperty("maxHP").floatValue = def.hp;
             so.FindProperty("currentHP").floatValue = def.hp;
             so.ApplyModifiedPropertiesWithoutUndo();

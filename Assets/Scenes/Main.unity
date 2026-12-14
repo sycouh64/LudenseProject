@@ -3131,7 +3131,17 @@ MonoBehaviour:
   clusterJitter: 0.15
   spreadDistance: 5.5
   spreadTime: 0.6
-  spreadAngleRange: {x: -155, y: -25}
+  spreadArc: 150
+  smokeOnLay: 1
+  smokeColor: {r: 0.86, g: 0.86, b: 0.9, a: 0.55}
+  smokeInterval: {x: 0.08, y: 0.28}
+  smokeDoubleChance: 0.45
+  smokePuffsPerJet: 4
+  smokeSize: {x: 0.6, y: 2.4}
+  smokeSpeed: 5
+  smokeLifetime: 0.75
+  smokeWidth: 0.7
+  smokeBottomOffset: 0.6
   onMinionSpawned:
     m_PersistentCalls:
       m_Calls: []

@@ -138,7 +138,7 @@ MonoBehaviour:
   walkStateName: BlueEnemyIdle
   idleStateName: BlueEnemyIdle 0
   stopGap: 0.05
-  artFacesRight: 0
+  artFacesRight: 1
   flipToMoveDirection: 1
   contactDamageInterval: 1
 --- !u!1 &4170399704487071179

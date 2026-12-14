@@ -193,7 +193,7 @@ MonoBehaviour:
   walkStateName: GreenEnemyWalk
   idleStateName: GreenEnemyIdle
   stopGap: 0.05
-  artFacesRight: 0
+  artFacesRight: 1
   flipToMoveDirection: 1
   contactDamageInterval: 1
 --- !u!1001 &7521979651403714177

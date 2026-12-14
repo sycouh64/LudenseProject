@@ -88,7 +88,7 @@ public class PlayerBrushTipFx : MonoBehaviour
 
     void LateUpdate()
     {
-        if (headBone == null) return;
+        if (headBone == null || root == null) return;
         Vector3 tip = headBone.TransformPoint(tipInBone);
         root.position = tip;
 

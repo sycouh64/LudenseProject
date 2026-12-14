@@ -41,7 +41,8 @@ public class PlayerDeathScreen : MonoBehaviour
     [SerializeField] private float vignette = 0.45f;
 
     [Header("타이밍 (초, 실제 시간)")]
-    [SerializeField] private float startDelay = 0.6f;
+    [Tooltip("죽은 뒤 회색이 시작되기까지 (그동안 플레이어가 사라지며 에너지가 하늘로 흩어짐)")]
+    [SerializeField] private float startDelay = 1.6f;
     [SerializeField] private float grayTime = 1.8f;
     [SerializeField] private float textFadeIn = 2.2f;
     [SerializeField] private float textHold = 2.6f;

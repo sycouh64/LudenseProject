@@ -41,6 +41,8 @@ public class PlayerHealth : MonoBehaviour, IHasHP
         IsDead = true;
         currentHP = 0;
         Debug.Log("Player Died!");
+        // 죽은 자리에서 색 에너지가 하늘로 흩어지며 플레이어가 사라짐
+        gameObject.AddComponent<PlayerDeathDissolve>();
         OnPlayerDied?.Invoke(this);
     }
 }

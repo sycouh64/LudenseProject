@@ -7,6 +7,48 @@ using UnityEngine;
 //  - SkillTrail : 움직이는 투사체 뒤로 연기/반짝이를 남기는 컴포넌트
 public static class SkillFx
 {
+    private static Sprite leafSprite;
+
+    // 뾰족한 잎 모양 (가로로 긴 아몬드 + 진한 테두리 + 가운데 잎맥), 피벗은 잎자루(왼쪽 끝)
+    public static Sprite LeafSprite
+    {
+        get
+        {
+            if (leafSprite != null) return leafSprite;
+            const int w = 96, h = 48;
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            var px = new Color[w * h];
+            var edge = new Color(0.1f, 0.28f, 0.08f, 1f);
+            for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                float u = (x + 0.5f) / w;                 // 0 = 잎자루, 1 = 잎끝
+                float v = ((y + 0.5f) / h - 0.5f) * 2f;   // -1 ~ 1
+                // 잎 반폭: 잎자루 쪽은 둥글고 끝은 뾰족
+                float half = Mathf.Pow(Mathf.Sin(Mathf.PI * Mathf.Pow(u, 0.8f)), 0.9f) * 0.92f;
+                float d = half - Mathf.Abs(v);            // 안쪽이면 양수
+                float aa = 2f / h;
+                float alpha = Mathf.Clamp01(d / aa + 0.5f);
+                if (alpha <= 0f) { px[y * w + x] = new Color(0, 0, 0, 0); continue; }
+                Color c = Color.white;
+                // 위쪽 절반은 살짝 밝게 (빛 받는 면)
+                if (v > 0f) c = new Color(1f, 1f, 1f);
+                else c = new Color(0.82f, 0.86f, 0.82f);
+                // 가운데 잎맥
+                if (Mathf.Abs(v) < 0.07f && u > 0.05f && u < 0.85f) c = new Color(0.7f, 0.78f, 0.6f);
+                // 테두리
+                if (d < 0.14f) c = edge;
+                c.a = alpha;
+                px[y * w + x] = c;
+            }
+            tex.SetPixels(px);
+            tex.Apply();
+            leafSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0f, 0.5f), w);
+            leafSprite.name = "SkillLeaf";
+            return leafSprite;
+        }
+    }
+
     public static void Ring(Vector3 pos, Color color, float startDiameter, float endDiameter, float life, int order, float flatten = 1f)
     {
         var sr = BossFx.CreateSprite("FxRing", BossFx.RingSprite, pos, 1f, color, order);

@@ -25,10 +25,21 @@ public class ElementWalkerSkill : MonoBehaviour
     [Tooltip("발밑 이펙트 정렬 순서 (플레이어보다 아래)")]
     [SerializeField] private int auraSortingOrder = 4;
     private WalkerAura aura;
+    private static ElementWalkerSkill current;
+
+    // 켜져 있는 걸음 스킬을 끔 (Tab으로 색을 바꿀 때 InputManager가 호출)
+    public static void TurnOff()
+    {
+        if (current == null || walkerModifier == null) return;
+        current.RemoveCurrentModifier();
+        current.StopAllCoroutines();
+        usingWalkerSkill = false;
+    }
 
 
     public void Init(Skill skill) // SkillExecutor 에서 실행함
     {
+        current = this;
         if (walkerModifier != null && walkerModifier.Element == skill.SkillElement)
         {
             RemoveCurrentModifier();

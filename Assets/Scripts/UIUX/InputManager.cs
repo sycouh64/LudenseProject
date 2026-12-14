@@ -70,6 +70,9 @@ public class InputManager : MonoBehaviour
             tabIndex = (tabIndex + 1) % tabActionList.Count;
             if (manager.playerCurrentElement != before) break;
         }
+
+        // 색이 바뀌면 켜져 있던 걸음 스킬은 자동으로 꺼짐
+        if (manager.playerCurrentElement != before) ElementWalkerSkill.TurnOff();
     }
 
 

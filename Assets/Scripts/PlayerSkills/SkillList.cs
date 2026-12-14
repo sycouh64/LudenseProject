@@ -116,6 +116,6 @@ public class SkillList : MonoBehaviour
     public class WeolyeomSword : Skill
     {
         // 만년설 (구 우렴검): 사용 후 일반공격 4회 동안 파란 투사체를 추가로 발사하는 버프 스킬
-        public WeolyeomSword() : base("만년설", SkillElement.Blue, SkillType.Utility, 8, 10, 12, 5) { cooldown = 0f; }
+        public WeolyeomSword() : base("만년설", SkillElement.Blue, SkillType.Utility, 8, 10, 12, 5) { cooldown = 5f; }
     }
 }

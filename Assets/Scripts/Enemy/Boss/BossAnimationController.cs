@@ -11,6 +11,7 @@ public static class BossAnimParams
     public const string Launch = "Launch";
     public const string LaunchHold = "LaunchHold"; // true인 동안 LaunchShot 반복
     public const string Swallow = "Swallow";
+    public const string SwallowHold = "SwallowHold"; // true인 동안 SwallowSuck(Swallow_jjuap) 반복
     public const string Lay = "Lay";
     public const string GetUp = "GetUp";
     public const string Hit = "Hit";
@@ -49,6 +50,9 @@ public class BossAnimationController : MonoBehaviour
     [Header("그로기")]
     [SerializeField] private float defaultLayDuration = 3f; // Lay 후 자동으로 일어나기까지 시간 (0 이하면 수동)
 
+    [Header("흡입")]
+    [SerializeField] private float defaultSwallowDuration = 3f; // Swallow_jjuap 반복 시간 (0 이하면 ReleaseSwallow() 직접 호출 필요)
+
     [Header("디버그")]
     [SerializeField] private bool logStateChanges = false; // 상태 전환/행동 요청을 콘솔에 출력
 
@@ -73,6 +77,7 @@ public class BossAnimationController : MonoBehaviour
     private readonly Dictionary<int, string> stateByHash = new Dictionary<int, string>();
     private int lastStateHash;
     private Coroutine getUpRoutine;
+    private Coroutine swallowRoutine;
 
     // 트리거를 걸었지만 아직 상태가 바뀌지 않은 행동 (같은 프레임 중복 입력 방지)
     private const float PendingTimeout = 0.5f;
@@ -125,6 +130,10 @@ public class BossAnimationController : MonoBehaviour
         if (current != BossAnimStates.LaunchCharge && current != BossAnimStates.LaunchShot)
         {
             anim.SetBool(BossAnimParams.LaunchHold, false);
+        }
+        if (current != BossAnimStates.SwallowCharge && current != BossAnimStates.SwallowSuck)
+        {
+            anim.SetBool(BossAnimParams.SwallowHold, false);
         }
 
         if (logStateChanges) Debug.Log($"[BossAnim] {Time.time:F2} {previous} -> {current}");
@@ -192,9 +201,42 @@ public class BossAnimationController : MonoBehaviour
         anim.SetBool(BossAnimParams.LaunchHold, false);
     }
 
-    public bool PlaySwallow()
+    // 흡입: Swallow_Pre -> Swallow_jjuap 반복. duration 동안 반복한 뒤 현재 반복이 끝나면 Idle로 복귀
+    // (0 이하면 ReleaseSwallow() 호출 전까지 계속 반복)
+    public bool PlaySwallow(float duration = -1f)
     {
-        return FireAction(BossAnimParams.Swallow);
+        if (!FireAction(BossAnimParams.Swallow)) return false;
+        anim.SetBool(BossAnimParams.SwallowHold, true);
+
+        if (duration < 0f) duration = defaultSwallowDuration;
+        if (swallowRoutine != null) StopCoroutine(swallowRoutine);
+        swallowRoutine = duration > 0f ? StartCoroutine(ReleaseSwallowAfter(duration)) : null;
+        return true;
+    }
+
+    public void ReleaseSwallow()
+    {
+        if (swallowRoutine != null)
+        {
+            StopCoroutine(swallowRoutine);
+            swallowRoutine = null;
+        }
+        anim.SetBool(BossAnimParams.SwallowHold, false);
+    }
+
+    private IEnumerator ReleaseSwallowAfter(float duration)
+    {
+        // 흡입 반복 상태에 도달한 뒤부터 시간 측정 (도중에 끊기면 종료)
+        float wait = 0f;
+        while (CurrentState != BossAnimStates.SwallowSuck)
+        {
+            wait += Time.deltaTime;
+            if (wait > 2f) { swallowRoutine = null; yield break; }
+            yield return null;
+        }
+        yield return new WaitForSeconds(duration);
+        swallowRoutine = null;
+        anim.SetBool(BossAnimParams.SwallowHold, false);
     }
 
     // 그로기 시작. duration 후 자동으로 일어남 (0 이하면 GetUp() 직접 호출 필요)

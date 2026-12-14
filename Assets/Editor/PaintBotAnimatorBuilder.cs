@@ -25,7 +25,8 @@ public static class PaintBotAnimatorBuilder
         // Launch_Shot: LaunchHold가 켜져 있는 동안 반복 재생 (발사 횟수는 BossLaunchAttack이 관리)
         var launchShot = LoadClip("Launch_Shot", true);
         var swallowPre = LoadClip("Swallow_Pre", false);
-        var swallowJjuap = LoadClip("Swallow_jjuap", false);
+        // Swallow_jjuap: SwallowHold가 켜져 있는 동안 반복 재생 (색 에너지 추출은 BossSwallowDrain이 처리)
+        var swallowJjuap = LoadClip("Swallow_jjuap", true);
         var layFront = LoadClip("Lay_Front", false);
         var laying = LoadClip("Laying", true);
         var layBack = LoadClip("Lay_back", false);
@@ -48,6 +49,7 @@ public static class PaintBotAnimatorBuilder
         controller.AddParameter(BossAnimParams.Launch, AnimatorControllerParameterType.Trigger);
         controller.AddParameter(BossAnimParams.LaunchHold, AnimatorControllerParameterType.Bool);
         controller.AddParameter(BossAnimParams.Swallow, AnimatorControllerParameterType.Trigger);
+        controller.AddParameter(BossAnimParams.SwallowHold, AnimatorControllerParameterType.Bool);
         controller.AddParameter(BossAnimParams.Lay, AnimatorControllerParameterType.Trigger);
         controller.AddParameter(BossAnimParams.GetUp, AnimatorControllerParameterType.Trigger);
         controller.AddParameter(BossAnimParams.Hit, AnimatorControllerParameterType.Trigger);
@@ -111,9 +113,16 @@ public static class PaintBotAnimatorBuilder
             t.AddCondition(AnimatorConditionMode.IfNot, 0, BossAnimParams.LaunchHold);
         }
 
-        // 공격 2: 삼키기 (준비 -> 쭈압 -> 대기)
+        // 공격 2: 흡입 (준비 -> 쭈압 반복(SwallowHold 동안) -> 대기)
         AutoNext(sSwallowPre, sSwallow, 0.05f);
-        AutoNext(sSwallow, sIdle, 0.2f);
+        {
+            var t = sSwallow.AddTransition(sIdle);
+            t.hasExitTime = true;
+            t.exitTime = 0.95f;
+            t.hasFixedDuration = true;
+            t.duration = 0.2f;
+            t.AddCondition(AnimatorConditionMode.IfNot, 0, BossAnimParams.SwallowHold);
+        }
 
         // 그로기: 엎드림 -> 엎드린 상태 유지 -> (GetUp) 일어남 -> 대기
         AutoNext(sLayFront, sLaying, 0.1f);
@@ -164,6 +173,10 @@ public static class PaintBotAnimatorBuilder
         if (boss.GetComponent<BossLaunchAttack>() == null)
         {
             Undo.AddComponent<BossLaunchAttack>(boss);
+        }
+        if (boss.GetComponent<BossSwallowDrain>() == null)
+        {
+            Undo.AddComponent<BossSwallowDrain>(boss);
         }
 
         // 플레이어 투사체(트리거, Rigidbody 없음)가 맞으려면 보스 쪽에 Rigidbody2D가 필요

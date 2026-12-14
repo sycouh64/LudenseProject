@@ -6645,6 +6645,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: -8653719598885068355, guid: 9988e212363d7d0418ce9b6062e5ef3c, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1613070472}
+    - targetCorrespondingSourceObject: {fileID: -8653719598885068355, guid: 9988e212363d7d0418ce9b6062e5ef3c, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1613070474}
   m_SourcePrefab: {fileID: 4843985084834002234, guid: 9988e212363d7d0418ce9b6062e5ef3c, type: 3}
 --- !u!1 &1613070460 stripped
 GameObject:
@@ -6664,6 +6667,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BossAnimationController
   defaultLayDuration: 3
+  defaultSwallowDuration: 3
   logStateChanges: 0
 --- !u!95 &1613070462
 Animator:
@@ -6875,8 +6879,8 @@ MonoBehaviour:
   strikeScatterRadius: 5
   strikeMinSpacing: 2.8
   strike:
-    radius: 2.2
-    damage: 15
+    radius: 5
+    damage: 30
     warnStartScale: 0.12
     warnGrowTime: 1.2
     fallTime: 0.45
@@ -6947,6 +6951,48 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   onMinionsActivated:
+    m_PersistentCalls:
+      m_Calls: []
+--- !u!114 &1613070474
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1613070460}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ac886e92c5a1f745abb07eb7a273ec3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossSwallowDrain
+  autoTrigger: 1
+  triggerDistance: 8
+  autoCooldown: 9
+  suckDuration: 3
+  drainRadius: 12
+  drainPerSecond: 10
+  tickInterval: 0.07
+  tipBonePath: right_leg/right_hand
+  tipLocalOffset: {x: 1.71, y: -2.74}
+  orbChance: 0.7
+  orbSize: {x: 0.3, y: 0.55}
+  orbAlpha: 0.55
+  orbSpawnJitter: 0.55
+  orbStartSpeed: 3.5
+  orbMaxSpeed: 18
+  orbAcceleration: 24
+  orbSteer: 5
+  redColor: {r: 1, g: 0.25, b: 0.22, a: 1}
+  greenColor: {r: 0.3, g: 1, b: 0.35, a: 1}
+  blueColor: {r: 0.3, g: 0.55, b: 1, a: 1}
+  drawTipGizmo: 1
+  onSuckStart:
+    m_PersistentCalls:
+      m_Calls: []
+  onDrain:
+    m_PersistentCalls:
+      m_Calls: []
+  onSuckEnd:
     m_PersistentCalls:
       m_Calls: []
 --- !u!1 &1619898285

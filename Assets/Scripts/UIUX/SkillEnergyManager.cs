@@ -44,6 +44,8 @@ public class SkillEnergyManager : MonoBehaviour
         redEnergy = 100;
         blueEnergy = 100;
     }
+    [Tooltip("색 에너지 최대치 (HUD 게이지 최대치와 같게)")]
+    [SerializeField] public float maxEnergy = 100f;
     [SerializeField] public float redEnergy;
     [SerializeField] public float greenEnergy;
     [SerializeField] public float blueEnergy;
@@ -64,5 +66,23 @@ public class SkillEnergyManager : MonoBehaviour
         }
     }
 
-    // public void GetEnergy()
+    // 색 에너지 획득 (최대치까지). 실제로 늘어난 양을 돌려줌
+    public float AddEnergy(SkillElement element, float amount)
+    {
+        if (amount <= 0f) return 0f;
+        switch (element)
+        {
+            case SkillElement.Red: return Add(ref redEnergy, amount);
+            case SkillElement.Green: return Add(ref greenEnergy, amount);
+            case SkillElement.Blue: return Add(ref blueEnergy, amount);
+            default: return 0f;
+        }
+    }
+
+    private float Add(ref float value, float amount)
+    {
+        float before = value;
+        value = Mathf.Min(maxEnergy, value + amount);
+        return Mathf.Max(0f, value - before);
+    }
 }

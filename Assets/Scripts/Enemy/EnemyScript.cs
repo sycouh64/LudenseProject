@@ -73,7 +73,8 @@ public abstract class EnemyScript : MonoBehaviour, IHasHP
 
         if (currentHP <= 0)
         {
-            Destroy(gameObject);
+            Die(); // 처치 보상(잡몹 에너지 등)은 하위 클래스의 Die에서 처리
+            return;
         }
 
         if (anim != null)
@@ -201,8 +202,12 @@ public abstract class EnemyScript : MonoBehaviour, IHasHP
         }
     }
 
+    protected bool isDead;
+
     protected virtual void Die()
     {
+        if (isDead) return;
+        isDead = true;
         Destroy(gameObject);
     }
 

@@ -9,6 +9,9 @@ using UnityEngine.Rendering;
 //  - Active   : Walk 애니메이션으로 플레이어 추적
 //  - 씬에 직접 배치하면 바로 Active로 시작
 //
+// 처치되면 자기 색(energyElement)의 에너지가 구체로 흩어졌다가 플레이어에게 날아가 energyReward만큼 채워 준다.
+//  (energyElement가 None이면 이름의 Red/Green/Blue로 자동 판단)
+//
 // 보스와는 충돌하지 않고(IgnoreCollision), 항상 보스보다 뒤에 그려진다.
 // 플레이어 공격은 EnemyScript를 찾아 TakeDamage를 호출하므로 EnemyScript를 상속한다.
 // (EnemyScript의 좌우 랜덤 이동/점프 로직은 쓰지 않음: 탑뷰 추적으로 대체)
@@ -30,6 +33,14 @@ public class BossMinion : EnemyScript
     [Tooltip("원본 그림이 오른쪽을 보고 있으면 체크 (이동 방향에 맞춰 좌우반전)")]
     [SerializeField] private bool artFacesRight = false;
     [SerializeField] private bool flipToMoveDirection = true;
+
+    [Header("처치 보상")]
+    [Tooltip("처치 시 채워 줄 에너지 색. None이면 오브젝트 이름(Red/Green/Blue)으로 자동 판단")]
+    [SerializeField] private SkillElement energyElement = SkillElement.None;
+    [Tooltip("처치 시 채워 줄 에너지 양")]
+    [SerializeField] private float energyReward = 50f;
+    [Tooltip("에너지를 나눠 담아 날려 보낼 구체 개수")]
+    [SerializeField] private int energyOrbCount = 10;
 
     [Header("접촉 피해")]
     [SerializeField] private float contactDamageInterval = 1f;
@@ -141,6 +152,29 @@ public class BossMinion : EnemyScript
     }
 
     // ───────────── 루프 ─────────────
+
+    // 처치: 그 자리에서 색 에너지 구체가 튀어나와 플레이어에게 날아감
+    protected override void Die()
+    {
+        if (isDead) return;
+        if (State == MinionState.Active || State == MinionState.Spreading)
+        {
+            Vector3 from = body != null ? (Vector3)body.bounds.center : transform.position;
+            MinionEnergyOrb.SpawnReward(from, ResolveElement(), energyReward, energyOrbCount);
+        }
+        base.Die();
+    }
+
+    private SkillElement ResolveElement()
+    {
+        if (energyElement == SkillElement.Red || energyElement == SkillElement.Green || energyElement == SkillElement.Blue)
+            return energyElement;
+        string n = name.ToLowerInvariant();
+        if (n.Contains("red")) return SkillElement.Red;
+        if (n.Contains("green")) return SkillElement.Green;
+        if (n.Contains("blue")) return SkillElement.Blue;
+        return SkillElement.None;
+    }
 
     protected override void Start()
     {

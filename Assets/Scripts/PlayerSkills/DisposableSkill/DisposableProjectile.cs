@@ -23,11 +23,14 @@ public abstract class DisposableProjectile : MonoBehaviour
         OnFire();
     }
 
+    // false면 날아가는 도중에 닿은 적에게 피해를 주지 않음 (메테오처럼 도착 지점에서 터지는 스킬)
+    protected virtual bool HitOnContact => true;
+
     void OnTriggerEnter2D(Collider2D other)
     {
+        if (!HitOnContact) return;
         if (other.TryGetComponent<EnemyScript>(out var target))
         {
-            Debug.Log(finalDamage);
             target.TakeDamage(finalDamage);
             OnHit();
             Destroy(gameObject);

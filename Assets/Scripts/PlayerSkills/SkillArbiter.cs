@@ -58,9 +58,14 @@ public class SkillArbiter : MonoBehaviour
 
     public void SkillCast(Skill skill)
     {
+        if (skill == null) return;
         if (SkillCostCaculater(skill) == false) return;
+        // 걸음 스킬은 켜져 있는 동안 ElementWalkerSkill이 초당 에너지를 소모하므로 여기서는 빼지 않음
+        if (!IsWalkerSkill(skill)) SkillEnergyManager_Instance.CosumeSkillEnergy(skill);
         SkillExecutor_Instance.Execute(skill);
     }
+
+    public static bool IsWalkerSkill(Skill skill) => skill is FireWallker || skill is NatureWalker || skill is FrozenWalker;
     public void SkillDecider(int num)
     {
         switch (PlayerElementManager_Instance.playerCurrentElement)
@@ -87,13 +92,13 @@ public class SkillArbiter : MonoBehaviour
                 }
                 else return true;
             case SkillElement.Blue:
-                if (SkillEnergyManager_Instance.greenEnergy < skill.skillValue)
+                if (SkillEnergyManager_Instance.blueEnergy < skill.skillValue)
                 {
                     return false;
                 }
                 else return true;
             case SkillElement.Green:
-                if (SkillEnergyManager_Instance.blueEnergy < skill.skillValue)
+                if (SkillEnergyManager_Instance.greenEnergy < skill.skillValue)
                 {
                     return false;
                 }

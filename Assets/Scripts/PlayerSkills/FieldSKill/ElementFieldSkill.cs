@@ -29,9 +29,8 @@ public abstract class ElementFieldSkill : MonoBehaviour
     {
         if (other.TryGetComponent<EnemyScript>(out var target))
         {
-            Debug.Log("적이닿음");
             target.AddDebuff(debuffType, 5);
-            targetsInField.Add(target);
+            if (!targetsInField.Contains(target)) targetsInField.Add(target);
             OnEnemyEnterField(other);
         }
         if (other.CompareTag("Player"))
@@ -43,12 +42,13 @@ public abstract class ElementFieldSkill : MonoBehaviour
     {
         if (other.TryGetComponent<EnemyScript>(out var target))
         {
+            // 장판을 벗어난 적은 더 이상 디버프를 갱신하지 않음
+            targetsInField.Remove(target);
             OnEnemyExitField(other);
         }
 
         if (other.CompareTag("Player"))
         {
-            targetsInField.Remove(target);
             OnPlayerExitField();
         }
     }
@@ -57,6 +57,7 @@ public abstract class ElementFieldSkill : MonoBehaviour
     {
         while (true) 
         {
+            targetsInField.RemoveAll(t => t == null); // 죽어서 사라진 적 정리
             foreach (var target in targetsInField.ToList())
             {
                 target.AddDebuff(debuffType, 5);

@@ -36,6 +36,13 @@ public class ElementWalkerSkill : MonoBehaviour
     {
         while (usingWalkerSkill == true)
         {
+            // 에너지가 모자라면 자동으로 해제 (음수로 내려가지 않게)
+            if (!SkillArbiter.SkillArbiter_Instance.SkillCostCaculater(skill))
+            {
+                RemoveCurrentModifier();
+                usingWalkerSkill = false;
+                yield break;
+            }
             SkillEnergyManager_Instance.CosumeSkillEnergy(skill);
             yield return new WaitForSeconds(1);
         }

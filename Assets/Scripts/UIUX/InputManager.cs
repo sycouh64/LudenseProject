@@ -59,12 +59,16 @@ public class InputManager : MonoBehaviour
     {
         if (!value.isPressed) return;
 
-        tabActionList[tabIndex].Invoke();
-
-        tabIndex++;
-        if (tabIndex >= tabActionList.Count)
+        // 현재 색 다음 색으로 (빨강 -> 초록 -> 파랑 -> 빨강). 에너지가 없는 색은 건너뜀
+        var manager = PlayerElementManager_Instance;
+        var before = manager.playerCurrentElement;
+        tabIndex = (int)before % tabActionList.Count; // None(0)/Red(1) -> 다음은 각각 Red/Green
+        if (before == PlayerElement.None) tabIndex = 0;
+        for (int i = 0; i < tabActionList.Count; i++)
         {
-            tabIndex = 0;
+            tabActionList[tabIndex].Invoke();
+            tabIndex = (tabIndex + 1) % tabActionList.Count;
+            if (manager.playerCurrentElement != before) break;
         }
     }
 

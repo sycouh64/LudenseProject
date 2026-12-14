@@ -43,6 +43,12 @@ public class PlayerElementManager : MonoBehaviour
         DontDestroyOnLoad(gameObject);
     }
 
+    void Start()
+    {
+        // 시작하자마자 스킬을 쓸 수 있도록 빨강으로 시작
+        if (playerCurrentElement == PlayerElement.None) ElementChange(1);
+    }
+
     public PlayerElement playerCurrentElement;
 
     public enum PlayerElement
@@ -58,15 +64,12 @@ public class PlayerElementManager : MonoBehaviour
         switch (num)
         {
             case 1:
-                Debug.Log("case1");
                 if (SkillEnergyManager_Instance.redEnergy > 0) playerCurrentElement = PlayerElement.Red;
                 break;
             case 2:
-                Debug.Log("case2");
                 if (SkillEnergyManager_Instance.greenEnergy > 0) playerCurrentElement = PlayerElement.Green;
                 break;  
             case 3:
-                Debug.Log("case3");
                 if (SkillEnergyManager_Instance.blueEnergy > 0) playerCurrentElement = PlayerElement.Blue;
                 break;
             default:

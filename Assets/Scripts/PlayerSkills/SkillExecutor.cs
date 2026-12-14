@@ -121,7 +121,7 @@ public class SkillExecutor : MonoBehaviour
             case "블리자드":
                 SpawnFrozenField(skill);
                 break;
-            case "우렴검":
+            case "만년설":
                 ActivateWeolyeomSword(skill);
                 break;
         }

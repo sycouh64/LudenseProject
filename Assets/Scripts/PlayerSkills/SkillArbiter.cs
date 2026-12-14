@@ -56,10 +56,26 @@ public class SkillArbiter : MonoBehaviour
         enemy_1 = new Enemy_1(spawnManager);
     }
 
+    // ───────────── 쿨타임 ─────────────
+    // 스킬별 다시 쓸 수 있는 시각 (Time.time 기준)
+    private static readonly System.Collections.Generic.Dictionary<Skill, float> readyTime =
+        new System.Collections.Generic.Dictionary<Skill, float>();
+
+    // 남은 쿨타임(초). 0이면 바로 사용 가능
+    public static float CooldownRemaining(Skill skill)
+    {
+        if (skill == null || !readyTime.TryGetValue(skill, out float t)) return 0f;
+        return Mathf.Max(0f, t - Time.time);
+    }
+
+    public static bool IsOnCooldown(Skill skill) => CooldownRemaining(skill) > 0f;
+
     public void SkillCast(Skill skill)
     {
         if (skill == null) return;
+        if (IsOnCooldown(skill)) return;
         if (SkillCostCaculater(skill) == false) return;
+        if (skill.cooldown > 0f) readyTime[skill] = Time.time + skill.cooldown;
         // 걸음 스킬은 켜져 있는 동안 ElementWalkerSkill이 초당 에너지를 소모하므로 여기서는 빼지 않음
         if (!IsWalkerSkill(skill)) SkillEnergyManager_Instance.CosumeSkillEnergy(skill);
         SkillExecutor_Instance.Execute(skill);

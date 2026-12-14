@@ -301,15 +301,33 @@ public static class SkillIconPainter
 
     static void SwordIcon(Canvas c)
     {
-        // 푸른 기운을 두른 검
-        c.Capsule(0.3f, 0.3f, 0.84f, 0.84f, 0.09f, 0.04f, new Color(0.35f, 0.65f, 1f, 0.35f));
-        c.Tri(0.3f + 0.04f, 0.3f - 0.04f, 0.3f - 0.04f, 0.3f + 0.04f, 0.86f, 0.86f, new Color(0.82f, 0.9f, 1f));
-        c.Tri(0.3f, 0.3f, 0.3f - 0.04f, 0.3f + 0.04f, 0.86f, 0.86f, new Color(0.98f, 1f, 1f));
-        c.Capsule(0.2f, 0.4f, 0.4f, 0.2f, 0.03f, 0.03f, new Color(0.25f, 0.45f, 0.85f));
-        c.Capsule(0.28f, 0.28f, 0.14f, 0.14f, 0.032f, 0.032f, new Color(0.35f, 0.22f, 0.15f));
-        c.Disc(0.12f, 0.12f, 0.045f, new Color(0.3f, 0.55f, 1f));
-        c.Disc(0.72f, 0.4f, 0.04f, new Color(0.45f, 0.8f, 1f, 0.9f));
-        c.Disc(0.4f, 0.74f, 0.035f, new Color(0.45f, 0.8f, 1f, 0.9f));
+        // 만년설: 녹지 않는 커다란 눈 결정 + 주위를 도는 얼음 탄
+        var glow = new Color(0.45f, 0.75f, 1f, 0.35f);
+        c.Disc(0.5f, 0.52f, 0.3f, glow);
+        var ice = new Color(0.88f, 0.96f, 1f);
+        for (int i = 0; i < 3; i++)
+        {
+            float a = i * Mathf.PI / 3f + Mathf.PI / 2f;
+            float dx = Mathf.Cos(a) * 0.32f, dy = Mathf.Sin(a) * 0.32f;
+            c.Capsule(0.5f - dx, 0.52f - dy, 0.5f + dx, 0.52f + dy, 0.03f, 0.03f, ice);
+        }
+        // 가지 끝 작은 갈래
+        for (int i = 0; i < 6; i++)
+        {
+            float a = i * Mathf.PI / 3f + Mathf.PI / 2f;
+            float bx = 0.5f + Mathf.Cos(a) * 0.2f, by = 0.52f + Mathf.Sin(a) * 0.2f;
+            for (int k = -1; k <= 1; k += 2)
+            {
+                float b2 = a + k * 0.75f;
+                c.Capsule(bx, by, bx + Mathf.Cos(b2) * 0.09f, by + Mathf.Sin(b2) * 0.09f, 0.018f, 0.014f, ice);
+            }
+        }
+        c.Disc(0.5f, 0.52f, 0.07f, new Color(0.6f, 0.85f, 1f));
+        c.Disc(0.5f, 0.52f, 0.035f, Color.white);
+        // 얼음 탄
+        c.Disc(0.82f, 0.22f, 0.05f, new Color(0.45f, 0.8f, 1f, 0.95f));
+        c.Disc(0.18f, 0.84f, 0.04f, new Color(0.45f, 0.8f, 1f, 0.95f));
+        c.Disc(0.86f, 0.8f, 0.035f, new Color(0.45f, 0.8f, 1f, 0.95f));
     }
 
     // ───────────── 간단한 그리기 (부드러운 가장자리) ─────────────

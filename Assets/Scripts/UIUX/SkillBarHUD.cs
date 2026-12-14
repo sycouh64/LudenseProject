@@ -9,6 +9,7 @@ using static SkillList;
 //  - 지금 선택된 색(Tab으로 변경)의 스킬 4개를 세로로 보여줌
 //  - 칸마다: 스킬 아이콘(코드로 그림), 키 번호, 에너지 소모값, 이름, 짧은 설명
 //  - 에너지가 모자라 쓸 수 없으면 아이콘이 회색 + 어둡게, 소모값이 빨갛게
+//  - 쿨타임 중이면 어두운 부채꼴이 시계 방향으로 걷히며 남은 초가 가운데 표시, 끝나면 반짝
 //  - 걸음 스킬이 켜져 있으면 테두리가 빛나고 ON 표시
 //  - 키를 누르면: 쓸 수 있으면 반짝 + 살짝 튕김, 못 쓰면 흔들림
 //  - 색이 바뀌면 칸이 차례로 튀어나오며 바뀜
@@ -32,9 +33,10 @@ public class SkillBarHUD : MonoBehaviour
     class Slot
     {
         public RectTransform root, iconRoot;
-        public Image frame, glow, icon, dim, flash, costBar;
-        public Text key, cost, name, desc, on;
+        public Image frame, glow, icon, dim, flash, costBar, sweep;
+        public Text key, cost, name, desc, on, cdText;
         public Skill skill;
+        public bool wasCooling;
         public float flashT, shakeT, popT, popDelay;
     }
 
@@ -88,6 +90,24 @@ public class SkillBarHUD : MonoBehaviour
             s.root.gameObject.SetActive(true);
 
             bool usable = energy != null && EnergyOf(energy, s.skill.SkillElement) >= s.skill.skillValue;
+
+            // 쿨타임: 어두운 부채꼴이 시계 방향으로 걷힘 + 남은 초
+            float remain = SkillArbiter.CooldownRemaining(s.skill);
+            bool cooling = remain > 0f && s.skill.cooldown > 0f;
+            s.sweep.gameObject.SetActive(cooling);
+            s.cdText.gameObject.SetActive(cooling);
+            if (cooling)
+            {
+                s.sweep.fillAmount = Mathf.Clamp01(remain / s.skill.cooldown);
+                s.cdText.text = remain >= 1f ? Mathf.CeilToInt(remain).ToString() : remain.ToString("0.0");
+            }
+            else if (s.wasCooling)
+            {
+                s.flashT = 1f; // 다시 쓸 수 있게 되면 반짝
+                s.popT = 0.5f; s.popDelay = 0f;
+            }
+            s.wasCooling = cooling;
+
             bool isOn = SkillArbiter.IsWalkerSkill(s.skill) && walkerOn == s.skill.SkillElement;
             Color ec = ElementColor(s.skill.SkillElement);
 
@@ -139,7 +159,8 @@ public class SkillBarHUD : MonoBehaviour
         for (int i = 0; i < keys.Length && i < slots.Count; i++)
         {
             if (!keys[i].wasPressedThisFrame || slots[i].skill == null) continue;
-            bool usable = energy != null && EnergyOf(energy, slots[i].skill.SkillElement) >= slots[i].skill.skillValue;
+            bool usable = energy != null && EnergyOf(energy, slots[i].skill.SkillElement) >= slots[i].skill.skillValue
+                          && !SkillArbiter.IsOnCooldown(slots[i].skill);
             if (usable) { slots[i].flashT = 1f; slots[i].popT = 0.5f; slots[i].popDelay = 0f; }
             else slots[i].shakeT = 0.3f;
         }
@@ -148,6 +169,7 @@ public class SkillBarHUD : MonoBehaviour
     private void Assign(Slot s, Skill skill)
     {
         s.skill = skill;
+        s.wasCooling = skill != null && SkillArbiter.IsOnCooldown(skill);
         if (skill == null) return;
         s.name.text = DisplayName(skill);
         s.desc.text = $"{TypeName(skill.skillType)} · {Describe(skill)}";
@@ -179,7 +201,7 @@ public class SkillBarHUD : MonoBehaviour
         FireField _ => "불타는 장판",
         PoisonField _ => "독 장판",
         FrozenField _ => "얼어붙는 장판",
-        WeolyeomSword _ => "공격 4회 추가 발사",
+        WeolyeomSword _ => "공격 4회 얼음탄 추가",
         _ => "",
     };
 
@@ -303,6 +325,21 @@ public class SkillBarHUD : MonoBehaviour
             s.flash = Img("Flash", s.iconRoot, Color.clear);
             Stretch(s.flash.rectTransform, 4f);
 
+            // 쿨타임 부채꼴 (12시에서 시작해 시계 방향으로 걷힘)
+            s.sweep = Img("CooldownSweep", s.iconRoot, new Color(0f, 0f, 0.02f, 0.72f));
+            Stretch(s.sweep.rectTransform, 4f);
+            s.sweep.sprite = WhiteSprite();
+            s.sweep.type = Image.Type.Filled;
+            s.sweep.fillMethod = Image.FillMethod.Radial360;
+            s.sweep.fillOrigin = (int)Image.Origin360.Top;
+            s.sweep.fillClockwise = false;
+            s.sweep.gameObject.SetActive(false);
+            s.cdText = Txt("CooldownText", s.iconRoot, 38, FontStyle.Bold, TextAnchor.MiddleCenter);
+            Stretch(s.cdText.rectTransform, 4f);
+            s.cdText.rectTransform.offsetMin = new Vector2(4f, 22f); // 아래 소모값 띠 위쪽 가운데
+            s.cdText.color = Color.white;
+            s.cdText.gameObject.SetActive(false);
+
             // 아래쪽 소모값 띠
             s.costBar = Img("CostBar", s.iconRoot, new Color(0f, 0f, 0f, 0.85f));
             var cb = s.costBar.rectTransform;
@@ -401,6 +438,19 @@ public class SkillBarHUD : MonoBehaviour
         rt.anchorMax = Vector2.one;
         rt.offsetMin = new Vector2(inset, inset);
         rt.offsetMax = new Vector2(-inset, -inset);
+    }
+
+    private static Sprite whiteSprite;
+    private static Sprite WhiteSprite()
+    {
+        if (whiteSprite != null) return whiteSprite;
+        var tex = new Texture2D(4, 4, TextureFormat.RGBA32, false);
+        var px = new Color[16];
+        for (int i = 0; i < px.Length; i++) px[i] = Color.white;
+        tex.SetPixels(px);
+        tex.Apply();
+        whiteSprite = Sprite.Create(tex, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f));
+        return whiteSprite;
     }
 
     private static Sprite fadeSprite;

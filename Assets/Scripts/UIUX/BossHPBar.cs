@@ -15,7 +15,7 @@ public class BossHPBar : MonoBehaviour
 {
     [Header("대상 (비우면 씬에서 자동 검색)")]
     [SerializeField] private BossScript boss;
-    [SerializeField] private string bossDisplayName = "PAINT BOT";
+    [SerializeField] private string bossDisplayName = "ANTI COLOR BOT";
 
     [Header("UI 참조")]
     [SerializeField] private RectTransform panel;     // 등장/흔들림 연출용 전체 묶음

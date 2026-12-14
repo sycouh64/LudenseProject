@@ -6660,6 +6660,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: -8653719598885068355, guid: 9988e212363d7d0418ce9b6062e5ef3c, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1613070476}
+    - targetCorrespondingSourceObject: {fileID: -8653719598885068355, guid: 9988e212363d7d0418ce9b6062e5ef3c, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1613070477}
   m_SourcePrefab: {fileID: 4843985084834002234, guid: 9988e212363d7d0418ce9b6062e5ef3c, type: 3}
 --- !u!1 &1613070460 stripped
 GameObject:
@@ -7027,9 +7030,29 @@ MonoBehaviour:
   arrowColor: {r: 1, g: 0.15, b: 0.12, a: 1}
   arrowSize: 72
   edgePadding: 70
+  topPadding: 160
+  bottomPadding: 210
   onScreenMargin: 0.5
   pulseSpeed: 6
   canvasSortingOrder: 60
+--- !u!114 &1613070477
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1613070460}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b4daa1daf58ae664b92f474a86663f8e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossPatternSelector
+  startHPRatio: 0.6666667
+  interval: {x: 4, y: 7}
+  summonChance: 0.4
+  maxRepeat: 2
+  maxAliveMinions: 3
+  logPatterns: 0
 --- !u!1 &1619898285
 GameObject:
   m_ObjectHideFlags: 0
@@ -7723,7 +7746,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BossHPBar
   boss: {fileID: 1613070468}
-  bossDisplayName: PAINT BOT
+  bossDisplayName: ANTI COLOR BOT
   panel: {fileID: 1036766888}
   fill: {fileID: 457065330}
   trail: {fileID: 1916799945}
@@ -8247,7 +8270,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: PAINT BOT
+  m_text: ANTI COLOR BOT
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2100000, guid: 79459efec17a4d00a321bdcc27bbc385, type: 2}

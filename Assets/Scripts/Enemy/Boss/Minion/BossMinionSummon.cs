@@ -76,6 +76,7 @@ public class BossMinionSummon : MonoBehaviour
     public UnityEvent onMinionsActivated;
 
     public IReadOnlyList<BossMinion> AliveMinions => alive;
+    public bool HPTriggerDone => !triggerByHP || hpTriggered; // 체력 조건 첫 소환을 이미 했는지
 
     private BossAnimationController anim;
     private Collider2D[] bossColliders;

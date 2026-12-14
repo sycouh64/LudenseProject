@@ -92,6 +92,9 @@ public class BossLaunchAttack : MonoBehaviour
 
     public bool IsAttacking { get; private set; }
 
+    // 거리 조건 자동 발사 켜기/끄기 (2페이즈부터는 BossPatternSelector가 끄고 직접 발사)
+    public bool AutoTrigger { get => autoTrigger; set => autoTrigger = value; }
+
     private BossAnimationController anim;
     private Transform muzzleBone;
     private int shotsFired;

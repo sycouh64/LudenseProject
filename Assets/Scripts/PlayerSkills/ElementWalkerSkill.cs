@@ -14,6 +14,9 @@ public class ElementWalkerSkill : MonoBehaviour
     protected static bool usingWalkerSkill = false;
     static StatModifier walkerModifier = null;
 
+    // 지금 켜져 있는 걸음 스킬의 색 (없으면 None). 스킬창 UI 표시용
+    public static SkillElement ActiveElement => walkerModifier != null ? walkerModifier.Element : SkillElement.None;
+
     [Header("발밑 이펙트")]
     [Tooltip("걸음 스킬 사용 중 플레이어 발밑에 깔리는 이펙트 색")]
     [SerializeField] private Color fireAuraColor = new Color(1f, 0.18f, 0.1f, 1f);

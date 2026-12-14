@@ -2741,6 +2741,58 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 770135438}
   m_CullTransparentMesh: 1
+--- !u!1 &777335996
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 777335998}
+  - component: {fileID: 777335997}
+  m_Layer: 0
+  m_Name: SkillBarHUD
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &777335997
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 777335996}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d29cc2de803b8e441823a2abe3a54626, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SkillBarHUD
+  anchoredPosition: {x: 28, y: 40}
+  iconSize: 96
+  slotSpacing: 16
+  textWidth: 250
+  sortingOrder: 5
+  frameColor: {r: 0.78, g: 0.66, b: 0.42, a: 1}
+  disabledFrameColor: {r: 0.35, g: 0.35, b: 0.35, a: 1}
+  noEnergyColor: {r: 1, g: 0.35, b: 0.3, a: 1}
+--- !u!4 &777335998
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 777335996}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &809292630
 GameObject:
   m_ObjectHideFlags: 0
@@ -6783,6 +6835,7 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 0
   takeDamageWhileSitting: 1
+  maxShield: 300
   onFirstHit:
     m_PersistentCalls:
       m_Calls: []
@@ -6912,7 +6965,7 @@ MonoBehaviour:
   phaseHPRatio: 0.33333334
   autoTrigger: 1
   triggerDistance: 8
-  healPerEnergy: 0.25
+  shieldPerEnergy: 1
   suckDuration: 3
   drainRadius: 12
   drainPerSecond: 10
@@ -6937,7 +6990,7 @@ MonoBehaviour:
   onDrain:
     m_PersistentCalls:
       m_Calls: []
-  onHeal:
+  onShield:
     m_PersistentCalls:
       m_Calls: []
   onSuckEnd:
@@ -7688,6 +7741,9 @@ MonoBehaviour:
   hitShakeStrength: 8
   hitShakeDuration: 0.15
   disappearDuration: 0.6
+  shieldColor: {r: 0.55, g: 0.88, b: 1, a: 0.6}
+  shieldEdgeColor: {r: 0.9, g: 0.98, b: 1, a: 0.95}
+  shieldTextColor: '#8FE3FF'
 --- !u!225 &1749017280
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -8843,6 +8899,7 @@ MonoBehaviour:
   textColor: {r: 0.55, g: 0.07, b: 0.06, a: 1}
   fontSize: 150
   letterSpacing: 4
+  retryFontSize: 60
   bandColor: {r: 0, g: 0, b: 0, a: 0.72}
   bandHeight: 230
   saturation: -100
@@ -9437,3 +9494,4 @@ SceneRoots:
   - {fileID: 536812749}
   - {fileID: 1798022665}
   - {fileID: 1920275786}
+  - {fileID: 777335998}

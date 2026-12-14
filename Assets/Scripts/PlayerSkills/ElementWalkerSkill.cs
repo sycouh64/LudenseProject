@@ -14,6 +14,13 @@ public class ElementWalkerSkill : MonoBehaviour
     protected static bool usingWalkerSkill = false;
     static StatModifier walkerModifier = null;
 
+    [Header("발밑 이펙트")]
+    [Tooltip("불의걸음 사용 중 플레이어 발밑에 깔리는 이펙트 색")]
+    [SerializeField] private Color fireAuraColor = new Color(1f, 0.18f, 0.1f, 1f);
+    [Tooltip("발밑 이펙트 정렬 순서 (플레이어보다 아래)")]
+    [SerializeField] private int auraSortingOrder = 4;
+    private WalkerAura aura;
+
 
     public void Init(Skill skill) // SkillExecutor 에서 실행함
     {
@@ -30,6 +37,10 @@ public class ElementWalkerSkill : MonoBehaviour
         walkerModifier = new StatModifier(skill.skillDamage, ModifierType.Flat, 0, skill.skillName, skill.SkillElement);
         PlayerStats_Instance.AddModifier(walkerModifier);
         StartCoroutine(UseEnergy(skill));
+
+        // 불의걸음: 발밑에 빨간 이펙트
+        if (skill.SkillElement == SkillElement.Red)
+            aura = WalkerAura.Create(transform, fireAuraColor, auraSortingOrder);
     }
 
     private IEnumerator UseEnergy(Skill skill)
@@ -50,6 +61,11 @@ public class ElementWalkerSkill : MonoBehaviour
 
     private void RemoveCurrentModifier()
     {
+        if (aura != null)
+        {
+            aura.Close();
+            aura = null;
+        }
         if (walkerModifier != null)
         {
             PlayerStats_Instance.RemoveModifier(walkerModifier);

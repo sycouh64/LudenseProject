@@ -26,12 +26,25 @@ public class BossLaunchStrike : MonoBehaviour
     private SpriteRenderer warnFill;
     private SpriteRenderer warnRing;
 
+    // 플레이어 스킬(메테오) 등에서 재사용할 때 쓰는 옵션
+    private Func<Vector2, bool> customDamage; // 지정하면 플레이어 대신 이 함수로 피해 처리
+    private Color? orbColor;                   // 지정하면 검은 구체 대신 이 색의 빛나는 구체
+    private Color? impactColor;                // 착지 연기 색
+
     public static BossLaunchStrike Spawn(Vector2 position, Settings settings)
+    {
+        return Spawn(position, settings, null, null, null);
+    }
+
+    public static BossLaunchStrike Spawn(Vector2 position, Settings settings, Func<Vector2, bool> damage, Color? orbColor, Color? impactColor)
     {
         var go = new GameObject("BossLaunchStrike");
         go.transform.position = position;
         var strike = go.AddComponent<BossLaunchStrike>();
         strike.s = settings;
+        strike.customDamage = damage;
+        strike.orbColor = orbColor;
+        strike.impactColor = impactColor;
         strike.StartCoroutine(strike.Run());
         return strike;
     }
@@ -64,7 +77,22 @@ public class BossLaunchStrike : MonoBehaviour
         // 2) 하늘에서 구체 낙하 (위험 표시는 깜빡이며 강조)
         Vector3 target = transform.position;
         Vector3 start = new Vector3(target.x, Mathf.Max(BossFx.CameraTopY(s.orbDiameter + 1f), target.y + 12f), 0f);
-        var orb = BossFx.CreateSprite("FallingOrb", BossFx.OrbSprite, start, s.orbDiameter * 1.35f, Color.white, s.orbSortingOrder);
+        SpriteRenderer orb;
+        if (orbColor.HasValue)
+        {
+            // 색 구체: 밝은 원 + 주변 빛 번짐
+            Color c = orbColor.Value;
+            orb = BossFx.CreateSprite("FallingOrb", BossFx.DiscSprite, start, s.orbDiameter * 1.35f, c, s.orbSortingOrder);
+            var glow = BossFx.CreateSprite("Glow", BossFx.SoftSprite, start, 2f, new Color(c.r, c.g, c.b, 0.55f), s.orbSortingOrder - 1, orb.transform);
+            glow.transform.localPosition = Vector3.zero;
+            var core = BossFx.CreateSprite("Core", BossFx.SoftSprite, start, 0.75f, new Color(1f, 0.95f, 0.7f, 0.9f), s.orbSortingOrder + 1, orb.transform);
+            core.transform.localPosition = Vector3.zero;
+        }
+        else
+        {
+            orb = BossFx.CreateSprite("FallingOrb", BossFx.OrbSprite, start, s.orbDiameter * 1.35f, Color.white, s.orbSortingOrder);
+        }
+        float trailTimer = 0f;
 
         t = 0f;
         while (t < s.fallTime)
@@ -75,14 +103,31 @@ public class BossLaunchStrike : MonoBehaviour
             orb.transform.localScale = Vector3.one * s.orbDiameter * Mathf.Lerp(1.35f, 1f, k);
             float blink = 0.75f + 0.25f * Mathf.Sin(t * 40f);
             SetAlpha(warnFill, fillColor.a * blink);
+
+            // 색 구체는 떨어지면서 연기 꼬리를 남김
+            if (impactColor.HasValue)
+            {
+                trailTimer -= Time.deltaTime;
+                if (trailTimer <= 0f)
+                {
+                    trailTimer = 0.02f;
+                    BossFx.Burst(orb.transform.position, Vector2.up, 1, impactColor.Value, s.orbDiameter * 0.6f, s.orbDiameter * 1.4f,
+                                 1.5f, 50f, 0.35f, s.orbSortingOrder - 2);
+                }
+            }
             yield return null;
         }
 
         // 3) 착지: 피해 판정 + 이펙트
-        bool hit = DamagePlayer(target);
+        bool hit = customDamage != null ? customDamage(target) : DamagePlayer(target);
         Destroy(orb.gameObject);
         BossFx.Burst(target, Vector2.up, 10, new Color(0.08f, 0.08f, 0.1f, 0.9f), s.orbDiameter * 0.5f, s.orbDiameter * 1.3f,
                      s.radius * 4f, 360f, 0.45f, s.orbSortingOrder);
+        if (impactColor.HasValue)
+        {
+            BossFx.Burst(target, Vector2.up, 14, impactColor.Value, s.orbDiameter * 0.6f, diameter * 0.9f,
+                         s.radius * 3.5f, 360f, 0.55f, s.orbSortingOrder + 1);
+        }
         BossFx.Burst(target, Vector2.up, 6, new Color(1f, 1f, 1f, 0.55f), s.orbDiameter * 0.6f, diameter * 1.1f,
                      s.radius * 2.5f, 360f, 0.6f, s.orbSortingOrder - 1);
         OnImpact?.Invoke(this, hit);

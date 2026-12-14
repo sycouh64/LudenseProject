@@ -18,7 +18,7 @@ public abstract class ElementFieldSkill : MonoBehaviour
 
 
     // Update is called once per frame
-    protected void Awake()
+    protected virtual void Awake()
     {
         StartCoroutine(TickDebuffApply());
         anim = GetComponent<Animator>();

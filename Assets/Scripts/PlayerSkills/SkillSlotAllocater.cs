@@ -51,8 +51,8 @@ public class SkillSlotAllocater : MonoBehaviour
         redSkillSlot[2] = skillList[5];
         redSkillSlot[3] = skillList[8];
         //greenSkill
-        greenSkillSlot[0] = skillList[2];
-        greenSkillSlot[1] = skillList[3];
+        greenSkillSlot[0] = skillList[3]; // 리프스톰
+        greenSkillSlot[1] = skillList[2]; // 솟아오르는덩쿨
         greenSkillSlot[2] = skillList[6];
         greenSkillSlot[3] = skillList[9];
         //blueSkill

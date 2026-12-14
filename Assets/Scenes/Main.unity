@@ -2845,6 +2845,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: -8653719598885068355, guid: 9988e212363d7d0418ce9b6062e5ef3c, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1613070470}
+    - targetCorrespondingSourceObject: {fileID: -8653719598885068355, guid: 9988e212363d7d0418ce9b6062e5ef3c, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1613070472}
   m_SourcePrefab: {fileID: 4843985084834002234, guid: 9988e212363d7d0418ce9b6062e5ef3c, type: 3}
 --- !u!1 &1613070460 stripped
 GameObject:
@@ -3054,6 +3057,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0aa92efc937264a4abb41a194ee18103, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BossLaunchAttack
+  autoTrigger: 1
+  triggerDistance: 9
+  autoCooldown: 6
+  screenMargin: 0.5
+  muzzleRaiseHeight: 2.5
   shotCount: 5
   shotPoint: 0.04
   muzzleBonePath: left_leg/left_hand_1/left_hand_2
@@ -3095,6 +3103,35 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   onAttackFinished:
+    m_PersistentCalls:
+      m_Calls: []
+--- !u!114 &1613070472
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1613070460}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3f8a62b8a44876744b4413afb67d8128, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossMinionSummon
+  summonOnLay: 1
+  minionPrefabs:
+  - {fileID: 8846662743169097431, guid: 3c13031f957ed714e95f456b459076fa, type: 3}
+  - {fileID: 7695313182669473701, guid: 9943234fe0f15bf4fbf1570a95de3398, type: 3}
+  - {fileID: 4294579807936369089, guid: 12448b73562582c45aee3921c940cc35, type: 3}
+  countPerPrefab: 1
+  spawnDelay: 0.3
+  spawnInterval: 0.4
+  layDuration: 3
+  spreadX: 0.55
+  heightRange: {x: 0.08, y: 0.25}
+  onMinionSpawned:
+    m_PersistentCalls:
+      m_Calls: []
+  onMinionsActivated:
     m_PersistentCalls:
       m_Calls: []
 --- !u!1 &1638990568

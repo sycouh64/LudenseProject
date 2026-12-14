@@ -10,6 +10,24 @@ public static class BossFx
     private static Sprite softSprite;
     private static Sprite discSprite;
     private static Sprite ringSprite;
+    private static Sprite squareSprite;
+
+    // 흰 사각형 (체력 바 등). 1 유닛 = 한 변 1, 중심 피벗
+    public static Sprite SquareSprite
+    {
+        get
+        {
+            if (squareSprite != null) return squareSprite;
+            var tex = new Texture2D(4, 4, TextureFormat.RGBA32, false) { name = "BossSquare", filterMode = FilterMode.Point };
+            var px = new Color[16];
+            for (int i = 0; i < px.Length; i++) px[i] = Color.white;
+            tex.SetPixels(px);
+            tex.Apply();
+            squareSprite = Sprite.Create(tex, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f), 4);
+            squareSprite.name = "BossSquare";
+            return squareSprite;
+        }
+    }
 
     private const int Size = 128;
 

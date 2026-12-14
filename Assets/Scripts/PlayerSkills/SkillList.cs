@@ -85,18 +85,19 @@ public class SkillList : MonoBehaviour
     {
         public LeafStorm() : base("리프스톰", SkillElement.Green, SkillType.Attack, 10, 10, 20, 5) { }
     }
+    // 걸음 스킬: 피해량 칸 = 켜져 있는 동안 같은 색 스킬 피해 증가율(%)
     public class FireWallker : Skill
     {
-        public FireWallker() : base("불의걸음", SkillElement.Red, SkillType.Utility, 100, 1, 20, 5) { }
+        public FireWallker() : base("불의걸음", SkillElement.Red, SkillType.Utility, 30, 1, 20, 5) { }
     }
     public class NatureWalker : Skill
         {
-            public NatureWalker() : base("자연의걸음", SkillElement.Green, SkillType.Utility, 100, 1, 20, 5) { }
+            public NatureWalker() : base("자연의걸음", SkillElement.Green, SkillType.Utility, 30, 1, 20, 5) { }
         }
 
     public class FrozenWalker : Skill
     {
-        public FrozenWalker() : base("차가운걸음", SkillElement.Blue, SkillType.Utility, 100, 1, 20, 5) { }
+        public FrozenWalker() : base("차가운걸음", SkillElement.Blue, SkillType.Utility, 30, 1, 20, 5) { }
     }
 
     public class FireField : Skill

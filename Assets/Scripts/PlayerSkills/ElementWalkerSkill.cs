@@ -36,7 +36,8 @@ public class ElementWalkerSkill : MonoBehaviour
         StopAllCoroutines();
 
         usingWalkerSkill = true;
-        walkerModifier = new StatModifier(skill.skillDamage, ModifierType.Flat, 0, skill.skillName, skill.SkillElement);
+        // 같은 색 스킬 피해 +skillDamage% (기존 고정 +100은 기본 피해 10~50에 비해 너무 컸음)
+        walkerModifier = new StatModifier(skill.skillDamage, ModifierType.Percent, 0, skill.skillName, skill.SkillElement);
         PlayerStats_Instance.AddModifier(walkerModifier);
         StartCoroutine(UseEnergy(skill));
 

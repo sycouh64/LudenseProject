@@ -10,9 +10,7 @@ public class EntitySpawnController : MonoBehaviour
         enemySpawnManager = GetComponent<EnemySpawnManager>();
         enemy_1 = new Enemy_1(enemySpawnManager);
 
-        enemy_1.Activate(new Vector2(1f, 0f));
-        enemy_1.Activate(new Vector2(1f, 0f));
-        enemy_1.Activate(new Vector2(1f, 0f));
+        // 게임 시작 시 기본 적(Enemy 프리팹, sinclair) 자동 생성은 하지 않음
     }
 
 }

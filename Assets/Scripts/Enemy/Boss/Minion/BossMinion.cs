@@ -241,7 +241,7 @@ public class BossMinion : EnemyScript
                 return;
         }
 
-        if (player == null || MovementLocked)
+        if (player == null || MovementLocked || IsRooted)
         {
             rb.linearVelocity = Vector2.zero;
             return;

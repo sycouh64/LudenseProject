@@ -128,7 +128,7 @@ public abstract class EnemyScript : MonoBehaviour, IHasHP
         if (rb != null)
         {
             // Apply constant horizontal speed (0 when idle)
-            rb.linearVelocity = new Vector2(currentDirection * currentSpeed, rb.linearVelocity.y);
+            rb.linearVelocity = new Vector2(IsRooted ? 0f : currentDirection * currentSpeed, rb.linearVelocity.y);
 
             // Flip the sprite based on direction
             if (currentDirection != 0)
@@ -203,6 +203,19 @@ public abstract class EnemyScript : MonoBehaviour, IHasHP
     }
 
     protected bool isDead;
+
+    // ───────────── 속박 (솟아오르는 덩굴) ─────────────
+    // 속박 중에는 이동하지 않음 (보스는 덩굴 쪽에서 제외)
+    private float rootedUntil;
+    public bool IsRooted => Time.time < rootedUntil;
+
+    public void Root(float duration)
+    {
+        if (isDead || duration <= 0f) return;
+        rootedUntil = Mathf.Max(rootedUntil, Time.time + duration);
+        if (rb != null) rb.linearVelocity = Vector2.zero;
+        RootFx.Attach(this, rootedUntil);
+    }
 
     protected virtual void Die()
     {

@@ -10,6 +10,8 @@ using UnityEngine;
 public class RisingVineProjectile : MonoBehaviour
 {
     [SerializeField] private float lifetime = 2f;   // 전체 지속 시간
+    [Tooltip("맞은 적(보스 제외)이 묶여 움직이지 못하는 시간(초)")]
+    [SerializeField] private float rootDuration = 2.5f;
     [SerializeField] private float riseTime = 0.3f; // 솟아오르는 시간
     [SerializeField] private float sinkTime = 0.35f; // 땅속으로 들어가는 시간
 
@@ -301,6 +303,8 @@ public class RisingVineProjectile : MonoBehaviour
         if (target == null || hitTargets.Contains(target)) return;
         hitTargets.Add(target);
         target.TakeDamage(CalculateDamage());
+        // 보스를 제외한 적은 덩굴에 묶여 잠시 움직이지 못함
+        if (!(target is BossScript)) target.Root(rootDuration);
         OnHit(other.bounds.center);
     }
 

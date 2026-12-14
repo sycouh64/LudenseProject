@@ -27,6 +27,25 @@ public class ElementWalkerSkill : MonoBehaviour
     private WalkerAura aura;
     private static ElementWalkerSkill current;
 
+    // 게임 시작 시 이전 플레이에서 남은 걸음 스킬 상태 초기화 (static 값이 Play 사이에 유지되는 설정 대응)
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetOnLaunch()
+    {
+        usingWalkerSkill = false;
+        walkerModifier = null;
+        current = null;
+        UnityEngine.SceneManagement.SceneManager.sceneLoaded -= OnSceneLoaded;
+        UnityEngine.SceneManagement.SceneManager.sceneLoaded += OnSceneLoaded;
+    }
+
+    // 사망 후 재시작 등 씬을 다시 불러오면 꺼진 상태로 시작
+    private static void OnSceneLoaded(UnityEngine.SceneManagement.Scene s, UnityEngine.SceneManagement.LoadSceneMode m)
+    {
+        if (current != null) TurnOff();
+        usingWalkerSkill = false;
+        walkerModifier = null;
+    }
+
     // 켜져 있는 걸음 스킬을 끔 (Tab으로 색을 바꿀 때 InputManager가 호출)
     public static void TurnOff()
     {

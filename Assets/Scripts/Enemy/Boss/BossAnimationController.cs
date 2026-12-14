@@ -1,0 +1,199 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+// 애니메이터 파라미터 이름
+public static class BossAnimParams
+{
+    public const string Wake = "Wake";
+    public const string IsWalking = "IsWalking";
+    public const string Launch = "Launch";
+    public const string Swallow = "Swallow";
+    public const string Lay = "Lay";
+    public const string GetUp = "GetUp";
+    public const string Hit = "Hit";
+}
+
+// 애니메이터 상태 이름
+public static class BossAnimStates
+{
+    public const string Sitting = "Sitting";
+    public const string Stand = "Stand";
+    public const string Idle = "Idle";
+    public const string WalkStart = "WalkStart";
+    public const string Walk = "Walk";
+    public const string LaunchCharge = "LaunchCharge";
+    public const string LaunchShot = "LaunchShot";
+    public const string SwallowCharge = "SwallowCharge";
+    public const string SwallowSuck = "SwallowSuck";
+    public const string LayDown = "LayDown";
+    public const string Laying = "Laying";
+    public const string GetUp = "GetUp";
+    public const string Hit = "Hit";
+
+    public static readonly string[] All =
+    {
+        Sitting, Stand, Idle, WalkStart, Walk, LaunchCharge, LaunchShot,
+        SwallowCharge, SwallowSuck, LayDown, Laying, GetUp, Hit
+    };
+}
+
+[RequireComponent(typeof(Animator))]
+public class BossAnimationController : MonoBehaviour
+{
+    // 보스(PaintBot) 애니메이션 제어
+    // AI/패턴 스크립트는 이 컴포넌트의 함수만 호출하고, 이벤트를 구독해서 타이밍을 맞춘다.
+
+    [Header("그로기")]
+    [SerializeField] private float defaultLayDuration = 3f; // Lay 후 자동으로 일어나기까지 시간 (0 이하면 수동)
+
+    public event Action<string> OnStateEntered; // 모든 상태 진입
+    public event Action OnLaunchShot;           // 발사 순간 (투사체 생성 타이밍)
+    public event Action OnSwallowSuck;          // 흡입 순간 (빨아들이기 판정 타이밍)
+    public event Action OnGroggyStart;          // 엎드린 상태 시작
+    public event Action OnActionFinished;       // 공격/그로기/피격이 끝나고 Idle로 복귀
+
+    public string CurrentState { get; private set; }
+    public bool IsAwake => CurrentState != null && CurrentState != BossAnimStates.Sitting && CurrentState != BossAnimStates.Stand;
+    public bool IsBusy => !(CurrentState == BossAnimStates.Idle || CurrentState == BossAnimStates.Walk || CurrentState == BossAnimStates.WalkStart);
+    public bool IsGroggy => CurrentState == BossAnimStates.LayDown || CurrentState == BossAnimStates.Laying || CurrentState == BossAnimStates.GetUp;
+
+    private Animator anim;
+    private Vector3 originalScale;
+    private readonly Dictionary<int, string> stateByHash = new Dictionary<int, string>();
+    private int lastStateHash;
+    private Coroutine getUpRoutine;
+
+    void Awake()
+    {
+        anim = GetComponent<Animator>();
+        originalScale = transform.localScale;
+
+        foreach (string state in BossAnimStates.All)
+        {
+            stateByHash[Animator.StringToHash("Base Layer." + state)] = state;
+        }
+    }
+
+    void Update()
+    {
+        // 상태 변경 감지 후 이벤트 발생
+        int hash = anim.GetCurrentAnimatorStateInfo(0).fullPathHash;
+        if (hash == lastStateHash) return;
+
+        string previous = CurrentState;
+        lastStateHash = hash;
+        stateByHash.TryGetValue(hash, out string current);
+        CurrentState = current;
+
+        OnStateEntered?.Invoke(current);
+
+        switch (current)
+        {
+            case BossAnimStates.LaunchShot:
+                OnLaunchShot?.Invoke();
+                break;
+            case BossAnimStates.SwallowSuck:
+                OnSwallowSuck?.Invoke();
+                break;
+            case BossAnimStates.Laying:
+                OnGroggyStart?.Invoke();
+                break;
+            case BossAnimStates.Idle:
+                if (previous != null && previous != BossAnimStates.Walk && previous != BossAnimStates.WalkStart && previous != BossAnimStates.Stand)
+                    OnActionFinished?.Invoke();
+                break;
+        }
+    }
+
+    // 앉아있는 보스를 깨움 (전투 시작)
+    public void WakeUp()
+    {
+        if (CurrentState != BossAnimStates.Sitting) return;
+        anim.SetTrigger(BossAnimParams.Wake);
+    }
+
+    public void SetWalking(bool walking)
+    {
+        anim.SetBool(BossAnimParams.IsWalking, walking);
+    }
+
+    // x 방향(양수: 오른쪽, 음수: 왼쪽)을 바라보게 함. 원본 클립이 오른쪽 기준
+    public void Face(float x)
+    {
+        if (Mathf.Approximately(x, 0f)) return;
+        float sign = Mathf.Sign(x);
+        transform.localScale = new Vector3(Mathf.Abs(originalScale.x) * sign, originalScale.y, originalScale.z);
+    }
+
+    public void FaceTarget(Vector3 targetPosition)
+    {
+        Face(targetPosition.x - transform.position.x);
+    }
+
+    public bool PlayLaunch()
+    {
+        return FireAction(BossAnimParams.Launch);
+    }
+
+    public bool PlaySwallow()
+    {
+        return FireAction(BossAnimParams.Swallow);
+    }
+
+    // 그로기 시작. duration 후 자동으로 일어남 (0 이하면 GetUp() 직접 호출 필요)
+    public bool PlayLay(float duration = -1f)
+    {
+        if (!FireAction(BossAnimParams.Lay)) return false;
+
+        if (duration < 0f) duration = defaultLayDuration;
+        if (getUpRoutine != null) StopCoroutine(getUpRoutine);
+        if (duration > 0f) getUpRoutine = StartCoroutine(GetUpAfter(duration));
+        return true;
+    }
+
+    public void GetUp()
+    {
+        if (getUpRoutine != null)
+        {
+            StopCoroutine(getUpRoutine);
+            getUpRoutine = null;
+        }
+        anim.SetTrigger(BossAnimParams.GetUp);
+    }
+
+    // 피격 경직. 공격/그로기 중에는 무시 (슈퍼아머)
+    public bool PlayHit()
+    {
+        return FireAction(BossAnimParams.Hit);
+    }
+
+    // 대기/걷기 상태에서만 행동 트리거 발동 (트리거가 쌓여 나중에 튀는 것 방지)
+    private bool FireAction(string trigger)
+    {
+        if (!IsAwake || IsBusy) return false;
+
+        SetWalking(false);
+        anim.SetTrigger(trigger);
+        return true;
+    }
+
+    private IEnumerator GetUpAfter(float duration)
+    {
+        // 엎드린 상태에 도달할 때까지 대기 후 시간 측정
+        while (CurrentState != BossAnimStates.Laying) yield return null;
+        yield return new WaitForSeconds(duration);
+        getUpRoutine = null;
+        anim.SetTrigger(BossAnimParams.GetUp);
+    }
+
+    // 인스펙터 우클릭 메뉴로 테스트 (Play 모드에서)
+    [ContextMenu("Test/Wake Up")] void TestWake() => WakeUp();
+    [ContextMenu("Test/Walk On")] void TestWalkOn() => SetWalking(true);
+    [ContextMenu("Test/Walk Off")] void TestWalkOff() => SetWalking(false);
+    [ContextMenu("Test/Launch")] void TestLaunch() => PlayLaunch();
+    [ContextMenu("Test/Swallow")] void TestSwallow() => PlaySwallow();
+    [ContextMenu("Test/Lay")] void TestLay() => PlayLay();
+    [ContextMenu("Test/Hit")] void TestHit() => PlayHit();
+}

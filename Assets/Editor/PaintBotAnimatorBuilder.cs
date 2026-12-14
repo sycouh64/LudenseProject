@@ -14,6 +14,8 @@ public static class PaintBotAnimatorBuilder
     public static void Build()
     {
         // 클립 로드 및 루프 설정
+        // Sitting: 앉아있는 자세 (게임 시작 ~ 플레이어 첫 공격 전까지)
+        var sitting = LoadClip("Sitting", true);
         // Sitting_Idle: 앉은 자세에서 일어서는 동작 (마지막 프레임 = Idle 시작 자세)
         var sittingIdle = LoadClip("Sitting_Idle", false);
         var idle = LoadClip("Idle", true);
@@ -56,9 +58,8 @@ public static class PaintBotAnimatorBuilder
         foreach (var c in sm.stateMachines) sm.RemoveStateMachine(c.stateMachine);
 
         // 상태 생성
-        // Sitting: Sitting_Idle 첫 프레임에 멈춘 앉은 자세 (이벤트 전까지 유지)
-        var sSitting = AddState(sm, BossAnimStates.Sitting, sittingIdle, 0, 0);
-        sSitting.speed = 0f;
+        // Sitting: Sitting.anim 앉은 자세 (Wake 전까지 유지)
+        var sSitting = AddState(sm, BossAnimStates.Sitting, sitting, 0, 0);
         var sStand = AddState(sm, BossAnimStates.StandUp, sittingIdle, 250, 0);
         var sIdle = AddState(sm, BossAnimStates.Idle, idle, 500, 0);
         var sWalkPre = AddState(sm, BossAnimStates.WalkStart, walkPre, 750, -100);
@@ -146,9 +147,44 @@ public static class PaintBotAnimatorBuilder
         {
             Undo.AddComponent<BossWander>(boss);
         }
+        if (boss.GetComponent<BossScript>() == null)
+        {
+            Undo.AddComponent<BossScript>(boss);
+        }
+
+        // 플레이어 투사체(트리거, Rigidbody 없음)가 맞으려면 보스 쪽에 Rigidbody2D가 필요
+        var rb = boss.GetComponent<Rigidbody2D>();
+        if (rb == null) rb = Undo.AddComponent<Rigidbody2D>(boss);
+        Undo.RecordObject(rb, "Setup Boss Rigidbody2D");
+        rb.bodyType = RigidbodyType2D.Kinematic;
+        rb.gravityScale = 0f;
+        rb.freezeRotation = true;
+        rb.interpolation = RigidbodyInterpolation2D.Interpolate;
+
+        // 몸통 피격 판정: 처음 한 번만 스프라이트 범위에 맞춰 생성 (이후 크기 조정은 수동 값 유지)
+        if (boss.GetComponent<Collider2D>() == null)
+        {
+            var col = Undo.AddComponent<BoxCollider2D>(boss);
+            FitColliderToSprites(boss, col);
+        }
 
         EditorUtility.SetDirty(boss);
         UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(boss.scene);
+    }
+
+    static void FitColliderToSprites(GameObject boss, BoxCollider2D col)
+    {
+        var renderers = boss.GetComponentsInChildren<Renderer>();
+        if (renderers.Length == 0) return;
+
+        Bounds b = renderers[0].bounds;
+        foreach (var r in renderers) b.Encapsulate(r.bounds);
+
+        // 월드 범위 -> 보스 로컬 좌표 (스케일 고려)
+        Vector3 scale = boss.transform.lossyScale;
+        Vector2 localCenter = boss.transform.InverseTransformPoint(b.center);
+        col.offset = localCenter;
+        col.size = new Vector2(b.size.x / Mathf.Abs(scale.x), b.size.y / Mathf.Abs(scale.y));
     }
 
     static AnimationClip LoadClip(string name, bool loop)

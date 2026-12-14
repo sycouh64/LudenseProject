@@ -153,14 +153,6 @@ public class BossAnimManager : MonoBehaviour
         return true;
     }
 
-    // 걷기 시작 + 이동 방향을 바라봄
-    public bool StartWalk(Vector2 direction)
-    {
-        if (!StartWalk()) return false;
-        if (Mathf.Abs(direction.x) > 0.05f) controller.Face(direction.x);
-        return true;
-    }
-
     public bool StopWalk()
     {
         if (!IsAwake) return false;

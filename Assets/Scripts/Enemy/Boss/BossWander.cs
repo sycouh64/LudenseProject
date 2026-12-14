@@ -4,6 +4,7 @@ using UnityEngine;
 // 보스(PaintBot)가 이동 범위 안에서 무작위 지점을 골라 왔다갔다 하는 컴포넌트
 //
 // 흐름: 대기(Idle) -> 목표 지점 선택 -> Walk_Pre_Right(걷기 시작) -> Walk_Right_Loop 반복하며 이동 -> 도착 -> 대기 ...
+//  - 걷는 동안 좌우반전하지 않는다 (원본 방향 유지).
 //  - 이동은 걷기 루프(Walk) 상태에서만 한다. Walk_Pre 동안은 제자리에서 걷기 준비 동작만 재생.
 //  - 공격/그로기/피격 등 다른 행동이 시작되면 이동을 멈추고, 행동이 끝나면 다시 배회한다.
 //  - 기믹 스크립트는 Pause()/Resume()으로 배회를 멈추거나, MoveTo()로 원하는 지점까지 걷게 할 수 있다.
@@ -45,6 +46,7 @@ public class BossWander : MonoBehaviour
 
     private BossAnimManager anim;
     private Rigidbody2D rb;
+    private EnemyScript enemy;
     private WanderState state = WanderState.Inactive;
     private bool paused;
     private Vector2 target;
@@ -56,6 +58,7 @@ public class BossWander : MonoBehaviour
     {
         anim = GetComponent<BossAnimManager>();
         rb = GetComponent<Rigidbody2D>();
+        enemy = GetComponent<EnemyScript>();
         if (centerOnStartPosition) areaCenter = transform.position;
     }
 
@@ -160,9 +163,9 @@ public class BossWander : MonoBehaviour
         // Walk_Pre_Right 재생 중에는 제자리, 걷기 루프에서만 이동
         if (anim.CurrentState != BossAnimStates.Walk) return;
 
-        Vector2 step = Vector2.ClampMagnitude(toTarget.normalized * moveSpeed * Time.deltaTime, toTarget.magnitude);
-        // 거의 수직 이동일 때 좌우로 떨리며 뒤집히지 않도록 일정 이상일 때만 방향 전환
-        if (Mathf.Abs(toTarget.x) > 0.05f) anim.Face(toTarget.x);
+        // 좌우반전 없이 원래 방향 그대로 이동. 빙결 등 디버프로 느려지면 속도 반영
+        float speed = moveSpeed * SpeedMultiplier();
+        Vector2 step = Vector2.ClampMagnitude(toTarget.normalized * speed * Time.deltaTime, toTarget.magnitude);
 
         if (rb != null) pendingMove += step;
         else transform.position += (Vector3)step;
@@ -174,9 +177,7 @@ public class BossWander : MonoBehaviour
         walkTimer = 0f;
         state = WanderState.Walking;
 
-        Vector2 dir = target - CurrentPosition();
-        // Walk_Pre_Right부터 이동 방향을 바라보도록 먼저 방향 전환
-        if (!anim.StartWalk(dir))
+        if (!anim.StartWalk())
         {
             // 아직 걸을 수 없는 상태면 잠시 후 재시도
             EnterWaiting(0.2f);
@@ -226,6 +227,13 @@ public class BossWander : MonoBehaviour
     {
         Rect area = Area;
         return new Vector2(Mathf.Clamp(p.x, area.xMin, area.xMax), Mathf.Clamp(p.y, area.yMin, area.yMax));
+    }
+
+    // EnemyScript(BossScript)의 현재 속도 비율 (디버프 감속 반영). 없으면 1
+    private float SpeedMultiplier()
+    {
+        if (enemy == null || enemy.originalSpeed <= 0f) return 1f;
+        return Mathf.Max(0f, enemy.currentSpeed / enemy.originalSpeed);
     }
 
     private Vector2 CurrentPosition() => rb != null ? rb.position : (Vector2)transform.position;

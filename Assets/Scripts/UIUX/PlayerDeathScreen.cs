@@ -29,6 +29,8 @@ public class PlayerDeathScreen : MonoBehaviour
     [SerializeField] private Color textColor = new Color(0.55f, 0.07f, 0.06f, 1f);
     [SerializeField] private float fontSize = 150f;
     [SerializeField] private float letterSpacing = 4f;
+    [Tooltip("다시 시작 안내 글자 크기")]
+    [SerializeField] private float retryFontSize = 60f;
 
     [Header("띠")]
     [SerializeField] private Color bandColor = new Color(0f, 0f, 0f, 0.85f);
@@ -252,10 +254,10 @@ public class PlayerDeathScreen : MonoBehaviour
         title.rectTransform.anchoredPosition = new Vector2(0f, -10f);
         SetAlpha(title, 0f);
 
-        retry = MakeText("Retry", root, retryText, 30f, new Color(0.85f, 0.82f, 0.75f, 1f));
+        retry = MakeText("Retry", root, retryText, retryFontSize, new Color(0.85f, 0.82f, 0.75f, 1f));
         retry.characterSpacing = 8f;
-        retry.rectTransform.sizeDelta = new Vector2(1200f, 60f);
-        retry.rectTransform.anchoredPosition = new Vector2(0f, -150f);
+        retry.rectTransform.sizeDelta = new Vector2(1800f, retryFontSize * 1.6f);
+        retry.rectTransform.anchoredPosition = new Vector2(0f, -170f);
         SetAlpha(retry, 0f);
     }
 

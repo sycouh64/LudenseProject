@@ -141,8 +141,6 @@ MonoBehaviour:
   artFacesRight: 0
   flipToMoveDirection: 1
   contactDamageInterval: 1
-  activeSortingOrder: 9
-  emergeTime: 0.35
 --- !u!1 &4170399704487071179
 GameObject:
   m_ObjectHideFlags: 0

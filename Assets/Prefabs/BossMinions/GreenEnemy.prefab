@@ -196,8 +196,6 @@ MonoBehaviour:
   artFacesRight: 0
   flipToMoveDirection: 1
   contactDamageInterval: 1
-  activeSortingOrder: 9
-  emergeTime: 0.35
 --- !u!1001 &7521979651403714177
 PrefabInstance:
   m_ObjectHideFlags: 0

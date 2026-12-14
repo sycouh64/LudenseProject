@@ -3126,8 +3126,12 @@ MonoBehaviour:
   spawnDelay: 0.3
   spawnInterval: 0.4
   layDuration: 3
-  spreadX: 0.55
-  heightRange: {x: 0.08, y: 0.25}
+  hideBehind: {fileID: 0}
+  hiddenFit: 0.7
+  clusterJitter: 0.15
+  spreadDistance: 5.5
+  spreadTime: 0.6
+  spreadAngleRange: {x: -155, y: -25}
   onMinionSpawned:
     m_PersistentCalls:
       m_Calls: []

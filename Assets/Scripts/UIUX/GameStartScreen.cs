@@ -35,6 +35,9 @@ public class GameStartScreen : MonoBehaviour
 
     public static bool IsShowing { get; private set; }
 
+    // 다시 시작(씬 재로드) 때 시작 화면을 건너뛰기 위한 값. 한 번 쓰면 꺼짐
+    public static bool SkipOnce;
+
     private Canvas canvas;
     private CanvasGroup group;
     private RectTransform buttonRect, titleRect;
@@ -48,6 +51,11 @@ public class GameStartScreen : MonoBehaviour
 
     void Start()
     {
+        if (SkipOnce)
+        {
+            SkipOnce = false;
+            return;
+        }
         if (!showOnPlay) return;
         Build();
         Show();

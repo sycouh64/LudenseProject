@@ -1,0 +1,340 @@
+using System.Collections;
+using TMPro;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+// 플레이어 사망 화면
+//
+//  플레이어가 죽으면 (PlayerHealth.OnPlayerDied)
+//   1) 화면 색이 천천히 빠지며 회색으로 변하고 어두워짐 (URP 후처리: 채도 -100, 노출 감소, 비네트)
+//   2) 화면 가운데를 가로지르는 어두운 띠가 깔리고
+//   3) 그 위로 검붉은 세리프체 "YOU DIED"가 천천히 떠오르며 아주 조금씩 커짐
+//   4) 잠시 머문 뒤 글자가 사라지고, 다시 시작 안내가 뜸 (Enter / Space / R -> 씬 다시 불러오기)
+//  다른 화면 UI(HUD 등)는 같이 서서히 사라진다.
+//  게임은 멈추지 않고 플레이어 조작만 막는다.
+//  씬의 아무 오브젝트에 붙이면 된다.
+public class PlayerDeathScreen : MonoBehaviour
+{
+    [Header("문구")]
+    [SerializeField] private string deathText = "YOU DIED";
+    [SerializeField] private string retryText = "PRESS ENTER TO RETRY";
+
+    [Header("글자")]
+    [Tooltip("비우면 설치된 세리프 글꼴(Optimus Princeps / Trajan Pro / Cinzel / Times New Roman 순)을 찾아 씀")]
+    [SerializeField] private TMP_FontAsset font;
+    [SerializeField] private Color textColor = new Color(0.55f, 0.07f, 0.06f, 1f);
+    [SerializeField] private float fontSize = 150f;
+    [SerializeField] private float letterSpacing = 4f;
+
+    [Header("띠")]
+    [SerializeField] private Color bandColor = new Color(0f, 0f, 0f, 0.85f);
+    [SerializeField] private float bandHeight = 230f;
+
+    [Header("화면 색")]
+    [Tooltip("채도 (-100이면 완전 회색)")]
+    [SerializeField] private float saturation = -100f;
+    [SerializeField] private float exposure = -0.6f;
+    [SerializeField] private float vignette = 0.45f;
+
+    [Header("타이밍 (초, 실제 시간)")]
+    [SerializeField] private float startDelay = 0.6f;
+    [SerializeField] private float grayTime = 1.8f;
+    [SerializeField] private float textFadeIn = 2.2f;
+    [SerializeField] private float textHold = 2.6f;
+    [SerializeField] private float textFadeOut = 1.4f;
+    [Tooltip("글자가 처음 크기에서 이만큼 커짐")]
+    [SerializeField] private float textGrow = 0.12f;
+
+    public static bool IsShowing { get; private set; }
+
+    private Canvas canvas;
+    private Image band;
+    private TextMeshProUGUI title, retry;
+    private Volume volume;
+    private ColorAdjustments colorAdj;
+    private Vignette vig;
+    private UniversalAdditionalCameraData camData;
+    private bool camPostWasOn;
+    private bool canRetry;
+    private readonly System.Collections.Generic.List<CanvasGroup> hudGroups = new System.Collections.Generic.List<CanvasGroup>();
+
+    private static TMP_FontAsset osFont;
+
+    void OnEnable() => PlayerHealth.OnPlayerDied += HandleDied;
+    void OnDisable() => PlayerHealth.OnPlayerDied -= HandleDied;
+
+    void OnDestroy()
+    {
+        IsShowing = false;
+        if (camData != null) camData.renderPostProcessing = camPostWasOn;
+        if (volume != null) Destroy(volume.gameObject);
+        if (colorAdj != null) Destroy(colorAdj);
+        if (vig != null) Destroy(vig);
+        if (canvas != null) Destroy(canvas.gameObject);
+    }
+
+    private void HandleDied(PlayerHealth player)
+    {
+        if (IsShowing) return;
+        IsShowing = true;
+        LockPlayer(player);
+        StartCoroutine(Sequence());
+    }
+
+    // 플레이어 조작 막기 (게임은 계속 진행)
+    private static void LockPlayer(PlayerHealth player)
+    {
+        var input = player.GetComponent<PlayerInput>();
+        if (input != null) input.enabled = false;
+        PlayerMove.inputVec = Vector2.zero;
+        var rb = player.GetComponent<Rigidbody2D>();
+        if (rb != null) rb.linearVelocity = Vector2.zero;
+    }
+
+    private IEnumerator Sequence()
+    {
+        BuildGray();
+        CollectHUD();
+        BuildUI();
+
+        yield return Wait(startDelay);
+
+        // 1) 회색으로
+        StartCoroutine(Tween(grayTime, k =>
+        {
+            float e = Smooth(k);
+            if (volume != null) volume.weight = e;
+            foreach (var g in hudGroups) if (g != null) g.alpha = 1f - e;
+        }));
+
+        // 2) 띠
+        yield return Tween(1.0f, k => SetAlpha(band, bandColor.a * Smooth(k)));
+
+        // 3) YOU DIED: 천천히 떠오르며 조금씩 커짐 (사라질 때까지 계속)
+        float total = textFadeIn + textHold + textFadeOut;
+        StartCoroutine(Tween(total, k =>
+            title.rectTransform.localScale = Vector3.one * (1f + textGrow * Mathf.Sin(k * Mathf.PI * 0.5f))));
+        yield return Tween(textFadeIn, k => SetAlpha(title, Smooth(k)));
+        yield return Wait(textHold);
+
+        // 4) 글자와 띠가 사라지고 다시 시작 안내
+        yield return Tween(textFadeOut, k =>
+        {
+            SetAlpha(title, 1f - Smooth(k));
+            SetAlpha(band, bandColor.a * (1f - Smooth(k) * 0.6f));
+        });
+        canRetry = true;
+        float t = 0f;
+        while (true)
+        {
+            t += Time.unscaledDeltaTime;
+            SetAlpha(retry, Mathf.Clamp01(t / 0.8f) * (0.55f + 0.3f * Mathf.Sin(t * 2.2f)));
+            yield return null;
+        }
+    }
+
+    void Update()
+    {
+        if (!canRetry) return;
+        var kb = Keyboard.current;
+        if (kb == null) return;
+        if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame || kb.rKey.wasPressedThisFrame)
+            Retry();
+    }
+
+    // 씬 다시 불러오기 (시작 화면은 건너뜀)
+    //  플레이어와 스킬/에너지 관리자들은 DontDestroyOnLoad라 씬을 다시 불러와도 남아 있고,
+    //  새 씬의 플레이어는 중복으로 판단돼 지워진다. 그래서 먼저 남아 있는 것들을 지워 새로 시작하게 한다.
+    public void Retry()
+    {
+        canRetry = false;
+        Time.timeScale = 1f;
+        PlayerMove.inputVec = Vector2.zero;
+
+        var persistent = new System.Collections.Generic.HashSet<GameObject>();
+        void Collect<T>() where T : Component
+        {
+            foreach (var c in FindObjectsByType<T>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (c.gameObject.scene.name == "DontDestroyOnLoad") persistent.Add(c.gameObject);
+        }
+        Collect<PlayerHealth>();
+        Collect<SkillExecutor>();
+        Collect<SkillArbiter>();
+        Collect<SkillSlotAllocater>();
+        Collect<SkillEnergyManager>();
+        Collect<PlayerStats>();
+        Collect<PlayerElementManager>();
+        // 새 씬의 Awake(중복 검사)보다 먼저 확실히 사라지도록 즉시 파괴
+        foreach (var go in persistent) DestroyImmediate(go);
+
+        GameStartScreen.SkipOnce = true;
+        SceneManager.LoadScene(SceneManager.GetActiveScene().path);
+    }
+
+    // ───────────── 회색 화면 (URP 후처리) ─────────────
+
+    private void BuildGray()
+    {
+        var cam = Camera.main;
+        if (cam != null && cam.TryGetComponent(out camData))
+        {
+            camPostWasOn = camData.renderPostProcessing;
+            camData.renderPostProcessing = true;
+        }
+
+        var go = new GameObject("DeathGrayVolume");
+        volume = go.AddComponent<Volume>();
+        volume.isGlobal = true;
+        volume.priority = 1000f;
+        volume.weight = 0f;
+        var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+        volume.profile = profile;
+
+        colorAdj = profile.Add<ColorAdjustments>(true);
+        colorAdj.saturation.Override(saturation);
+        colorAdj.postExposure.Override(exposure);
+        colorAdj.contrast.Override(10f);
+
+        vig = profile.Add<Vignette>(true);
+        vig.intensity.Override(vignette);
+        vig.smoothness.Override(0.5f);
+        vig.color.Override(Color.black);
+    }
+
+    // 화면에 겹쳐 그려지는 다른 UI(HUD, 보스 체력바 등)를 모아 둠
+    private void CollectHUD()
+    {
+        foreach (var c in FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+        {
+            if (!c.isRootCanvas || c.renderMode == RenderMode.WorldSpace || !c.gameObject.activeInHierarchy) continue;
+            var g = c.GetComponent<CanvasGroup>();
+            if (g == null) g = c.gameObject.AddComponent<CanvasGroup>();
+            hudGroups.Add(g);
+        }
+    }
+
+    // ───────────── UI ─────────────
+
+    private void BuildUI()
+    {
+        if (font == null) font = FindSerifFont();
+
+        var go = new GameObject("PlayerDeathScreen", typeof(RectTransform));
+        canvas = go.AddComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 110;
+        var scaler = go.AddComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920f, 1080f);
+        scaler.matchWidthOrHeight = 0.5f;
+        var root = (RectTransform)go.transform;
+
+        // 가운데 가로 띠: 위아래 끝은 부드럽게 흐려짐
+        band = new GameObject("Band", typeof(RectTransform)).AddComponent<Image>();
+        band.transform.SetParent(root, false);
+        band.sprite = BandSprite;
+        band.color = new Color(bandColor.r, bandColor.g, bandColor.b, 0f);
+        band.raycastTarget = false;
+        var br = band.rectTransform;
+        br.anchorMin = new Vector2(0f, 0.5f);
+        br.anchorMax = new Vector2(1f, 0.5f);
+        br.sizeDelta = new Vector2(0f, bandHeight);
+        br.anchoredPosition = new Vector2(0f, -10f);
+
+        title = MakeText("YouDied", root, deathText, fontSize, textColor);
+        title.characterSpacing = letterSpacing;
+        title.rectTransform.sizeDelta = new Vector2(1800f, 260f);
+        title.rectTransform.anchoredPosition = new Vector2(0f, -10f);
+        SetAlpha(title, 0f);
+
+        retry = MakeText("Retry", root, retryText, 30f, new Color(0.85f, 0.82f, 0.75f, 1f));
+        retry.characterSpacing = 8f;
+        retry.rectTransform.sizeDelta = new Vector2(1200f, 60f);
+        retry.rectTransform.anchoredPosition = new Vector2(0f, -150f);
+        SetAlpha(retry, 0f);
+    }
+
+    private TextMeshProUGUI MakeText(string name, Transform parent, string text, float size, Color color)
+    {
+        var go = new GameObject(name, typeof(RectTransform));
+        go.transform.SetParent(parent, false);
+        var t = go.AddComponent<TextMeshProUGUI>();
+        if (font != null) t.font = font;
+        t.text = text;
+        t.fontSize = size;
+        t.color = color;
+        t.alignment = TextAlignmentOptions.Center;
+        t.textWrappingMode = TextWrappingModes.NoWrap;
+        t.raycastTarget = false;
+        return t;
+    }
+
+    // 설치된 세리프 글꼴로 TMP 폰트를 즉석에서 만듦
+    private static TMP_FontAsset FindSerifFont()
+    {
+        if (osFont != null) return osFont;
+        string[] families = { "Optimus Princeps", "OptimusPrinceps", "Trajan Pro", "Cinzel", "Times New Roman" };
+        var installed = new System.Collections.Generic.HashSet<string>(Font.GetOSInstalledFontNames());
+        foreach (var f in families)
+        {
+            if (!installed.Contains(f)) continue;
+            try
+            {
+                osFont = TMP_FontAsset.CreateFontAsset(f, "Regular", 90);
+                if (osFont != null) return osFont;
+            }
+            catch { }
+        }
+        return TMP_Settings.defaultFontAsset;
+    }
+
+    // 세로로 가운데가 진하고 위아래가 흐려지는 띠
+    private static Sprite bandSprite;
+    private static Sprite BandSprite
+    {
+        get
+        {
+            if (bandSprite != null) return bandSprite;
+            const int h = 64;
+            var tex = new Texture2D(1, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < h; y++)
+            {
+                float d = Mathf.Abs((y + 0.5f) / h - 0.5f) * 2f; // 0(가운데) ~ 1(끝)
+                tex.SetPixel(0, y, new Color(1f, 1f, 1f, 1f - Smooth(Mathf.InverseLerp(0.55f, 1f, d))));
+            }
+            tex.Apply();
+            bandSprite = Sprite.Create(tex, new Rect(0, 0, 1, h), new Vector2(0.5f, 0.5f));
+            return bandSprite;
+        }
+    }
+
+    // ───────────── 도우미 ─────────────
+
+    private static float Smooth(float k) => k * k * (3f - 2f * k);
+
+    private static IEnumerator Wait(float s)
+    {
+        for (float t = 0f; t < s; t += Time.unscaledDeltaTime) yield return null;
+    }
+
+    private static IEnumerator Tween(float duration, System.Action<float> step)
+    {
+        for (float t = 0f; t < duration; t += Time.unscaledDeltaTime)
+        {
+            step(Mathf.Clamp01(t / duration));
+            yield return null;
+        }
+        step(1f);
+    }
+
+    private static void SetAlpha(Graphic g, float a)
+    {
+        var c = g.color;
+        c.a = a;
+        g.color = c;
+    }
+}

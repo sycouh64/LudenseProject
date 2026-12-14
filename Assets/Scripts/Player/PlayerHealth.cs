@@ -10,6 +10,10 @@ public class PlayerHealth : MonoBehaviour, IHasHP
     [Range(0f, 1f)] public float defense = 0f; // 0 to 1 사이의 값
 
 
+    // 플레이어가 죽었을 때 (사망 화면 등이 구독)
+    public static event System.Action<PlayerHealth> OnPlayerDied;
+    public bool IsDead { get; private set; }
+
     public float CurrentHP => currentHP;
     public float MaxHP => maxHP;
     public float CurrentSpeed=> currentSpeed;
@@ -21,6 +25,7 @@ public class PlayerHealth : MonoBehaviour, IHasHP
 
     public void TakeDamage(float damage)
     {
+        if (IsDead) return;
         float finalDamage = damage * (1f - defense);
         currentHP -= Mathf.RoundToInt(finalDamage);
 
@@ -32,7 +37,10 @@ public class PlayerHealth : MonoBehaviour, IHasHP
 
     private void Die()
     {
+        if (IsDead) return;
+        IsDead = true;
+        currentHP = 0;
         Debug.Log("Player Died!");
-        // Add death logic here (e.g., restart level, play animation)
+        OnPlayerDied?.Invoke(this);
     }
 }

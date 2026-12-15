@@ -21,7 +21,7 @@ public class PlayerDeathScreen : MonoBehaviour
 {
     [Header("문구")]
     [SerializeField] private string deathText = "YOU DIED";
-    [SerializeField] private string retryText = "PRESS ENTER TO RETRY";
+    [SerializeField] private string retryText = "PRESS ENTER OR CLICK TO RETRY";
 
     [Header("글자")]
     [Tooltip("비우면 설치된 세리프 글꼴(Optimus Princeps / Trajan Pro / Cinzel / Times New Roman 순)을 찾아 씀")]
@@ -49,6 +49,8 @@ public class PlayerDeathScreen : MonoBehaviour
     [SerializeField] private float textFadeIn = 2.2f;
     [SerializeField] private float textHold = 2.6f;
     [SerializeField] private float textFadeOut = 1.4f;
+    [Tooltip("죽은 뒤 이 시간이 지나면 연출 중이라도 Enter/Space/R로 바로 다시 시작할 수 있음")]
+    [SerializeField] private float minRetryDelay = 1.2f;
     [Tooltip("글자가 처음 크기에서 이만큼 커짐")]
     [SerializeField] private float textGrow = 0.12f;
 
@@ -62,7 +64,9 @@ public class PlayerDeathScreen : MonoBehaviour
     private Vignette vig;
     private UniversalAdditionalCameraData camData;
     private bool camPostWasOn;
-    private bool canRetry;
+    private bool canRetry;      // 다시 시작 안내가 떠 있음 (마우스 클릭도 받음)
+    private bool retrying;
+    private float diedAt;
     private readonly System.Collections.Generic.List<CanvasGroup> hudGroups = new System.Collections.Generic.List<CanvasGroup>();
 
     private static TMP_FontAsset osFont;
@@ -84,6 +88,7 @@ public class PlayerDeathScreen : MonoBehaviour
     {
         if (IsShowing) return;
         IsShowing = true;
+        diedAt = Time.unscaledTime;
         LockPlayer(player);
         StartCoroutine(Sequence());
     }
@@ -122,6 +127,9 @@ public class PlayerDeathScreen : MonoBehaviour
         StartCoroutine(Tween(total, k =>
             title.rectTransform.localScale = Vector3.one * (1f + textGrow * Mathf.Sin(k * Mathf.PI * 0.5f))));
         yield return Tween(textFadeIn, k => SetAlpha(title, Smooth(k)));
+        // 글자가 다 떠오르면 바로 다시 시작 안내 (예전엔 글자가 사라진 뒤에야 받아서 한참 동안 입력이 안 먹었음)
+        canRetry = true;
+        StartCoroutine(BlinkRetry());
         yield return Wait(textHold);
 
         // 4) 글자와 띠가 사라지고 다시 시작 안내
@@ -130,7 +138,10 @@ public class PlayerDeathScreen : MonoBehaviour
             SetAlpha(title, 1f - Smooth(k));
             SetAlpha(band, bandColor.a * (1f - Smooth(k) * 0.6f));
         });
-        canRetry = true;
+    }
+
+    private IEnumerator BlinkRetry()
+    {
         float t = 0f;
         while (true)
         {
@@ -142,11 +153,13 @@ public class PlayerDeathScreen : MonoBehaviour
 
     void Update()
     {
-        if (!canRetry) return;
+        if (!IsShowing || retrying || GameMenuHUD.IsPaused) return;
+        if (!canRetry && Time.unscaledTime - diedAt < minRetryDelay) return;
         var kb = Keyboard.current;
-        if (kb == null) return;
-        if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame || kb.rKey.wasPressedThisFrame)
-            Retry();
+        bool key = kb != null && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame || kb.rKey.wasPressedThisFrame);
+        // 마우스 클릭은 안내가 뜬 뒤에만 (죽는 순간 공격하던 클릭으로 바로 넘어가지 않게)
+        bool click = canRetry && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame && !GameMenuHUD.PointerOverMenu;
+        if (key || click) Retry();
     }
 
     // 씬 다시 불러오기 (시작 화면은 건너뜀)
@@ -154,6 +167,8 @@ public class PlayerDeathScreen : MonoBehaviour
     //  새 씬의 플레이어는 중복으로 판단돼 지워진다. 그래서 먼저 남아 있는 것들을 지워 새로 시작하게 한다.
     public void Retry()
     {
+        if (retrying) return;
+        retrying = true;
         canRetry = false;
         RestartGame();
     }
@@ -163,6 +178,7 @@ public class PlayerDeathScreen : MonoBehaviour
     {
         Time.timeScale = 1f;
         PlayerMove.inputVec = Vector2.zero;
+        PlayerStats.modifiers.Clear(); // 걸음 스킬 등 버프가 static 목록에 남아 다음 판으로 넘어가던 문제
 
         var persistent = new System.Collections.Generic.HashSet<GameObject>();
         void Collect<T>() where T : Component
@@ -220,6 +236,7 @@ public class PlayerDeathScreen : MonoBehaviour
         foreach (var c in FindObjectsByType<Canvas>(FindObjectsSortMode.None))
         {
             if (!c.isRootCanvas || c.renderMode == RenderMode.WorldSpace || !c.gameObject.activeInHierarchy) continue;
+            if (c.GetComponentInParent<GameMenuHUD>() != null) continue; // 설정 버튼은 사망 화면에서도 보이게
             var g = c.GetComponent<CanvasGroup>();
             if (g == null) g = c.gameObject.AddComponent<CanvasGroup>();
             hudGroups.Add(g);

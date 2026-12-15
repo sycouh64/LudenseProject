@@ -48,6 +48,10 @@ public class PlayerStats : MonoBehaviour
     private float baseAttack = 0;
 
     public static List<StatModifier> modifiers = new List<StatModifier>();
+
+    // 게임 시작 시 이전 플레이에서 남은 버프 비우기 (Play 사이에 static 값이 유지되는 설정 대응)
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetOnLaunch() => modifiers.Clear();
     // 버프/디버프 추가
     public void AddModifier(StatModifier modifier)
     {

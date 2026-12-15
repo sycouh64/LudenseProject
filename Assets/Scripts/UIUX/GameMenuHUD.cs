@@ -132,7 +132,8 @@ public class GameMenuHUD : MonoBehaviour
 #endif
     }
 
-    private static bool CanPause => !GameStartScreen.IsShowing && !PlayerDeathScreen.IsShowing;
+    // 사망 화면에서도 메뉴를 열 수 있음 (다시 시작 / 게임 종료)
+    private static bool CanPause => !GameStartScreen.IsShowing;
 
     // ───────────── 매 프레임 ─────────────
 
@@ -144,7 +145,10 @@ public class GameMenuHUD : MonoBehaviour
         // 시작 화면/사망 화면 동안 설정 버튼 숨김
         bool showGear = CanPause || IsPaused;
         if (gearRect.gameObject.activeSelf != showGear) gearRect.gameObject.SetActive(showGear);
-        if (IsPaused && PlayerDeathScreen.IsShowing) Resume();
+        // 시작 화면·사망 화면 동안 조작법 패널은 숨김
+        bool showControls = !PlayerDeathScreen.IsShowing && !GameStartScreen.IsShowing;
+        if (controlsRect.gameObject.activeSelf != (showControls && controlsOpen)) controlsRect.gameObject.SetActive(showControls && controlsOpen);
+        if (collapsedRect.gameObject.activeSelf != (showControls && !controlsOpen)) collapsedRect.gameObject.SetActive(showControls && !controlsOpen);
 
         var kb = Keyboard.current;
         if (kb != null)
@@ -200,7 +204,7 @@ public class GameMenuHUD : MonoBehaviour
         cgo.transform.SetParent(transform, false);
         canvas = cgo.GetComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = sortingOrder;
+        canvas.sortingOrder = Mathf.Max(sortingOrder, 115); // 사망 화면(110) 위, 시작 화면은 버튼을 숨김
         var scaler = cgo.GetComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920f, 1080f);

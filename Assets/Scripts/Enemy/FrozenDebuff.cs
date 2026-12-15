@@ -11,9 +11,12 @@ public class FrozenDebuff : DebuffBase
         float boosted = Mathf.Clamp(PlayerStats_Instance.CalculatePlayerDebuffSkillValue(SkillElement.Blue, slowAmount), 0f, 0.9f);
         target.currentSpeed = target.originalSpeed * (1f - boosted);
     }
+    // 빙결 중인 적이 공격을 맞으면 얼음이 깨지며 추가 피해
+    public const float BreakDamage = 15f;
+
     public void FrozenBreak()
     {
-        target.currentHP -= 100;
+        target.currentHP -= BreakDamage;
     }
     protected override void RemoveDebuff()
     {

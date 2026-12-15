@@ -164,7 +164,7 @@ public class PlayerDeathScreen : MonoBehaviour
 
     // 씬 다시 불러오기 (시작 화면은 건너뜀)
     //  플레이어와 스킬/에너지 관리자들은 DontDestroyOnLoad라 씬을 다시 불러와도 남아 있고,
-    //  새 씬의 플레이어는 중복으로 판단돼 지워진다. 그래서 먼저 남아 있는 것들을 지워 새로 시작하게 한다.
+    //  새 씬의 플레이어는 중복으로 판단돼 지워진다. 그래서 남아 있는 것들을 지금 씬으로 옮겨 함께 사라지게 한다.
     public void Retry()
     {
         if (retrying) return;
@@ -180,11 +180,19 @@ public class PlayerDeathScreen : MonoBehaviour
         PlayerMove.inputVec = Vector2.zero;
         PlayerStats.modifiers.Clear(); // 걸음 스킬 등 버프가 static 목록에 남아 다음 판으로 넘어가던 문제
 
+        // 남아 있는 플레이어(카메라 포함)와 관리자들을 지금 씬으로 옮겨, 씬을 다시 불러올 때 함께 사라지게 함.
+        //  예전에는 여기서 바로 DestroyImmediate 했는데, 설정 메뉴 버튼처럼 프레임 도중에 호출되면
+        //  새 씬이 불러와지기 전 같은 프레임에서 다른 스크립트가 관리자(Instance)를 찾다가 없으니 새로 만들어 버렸고,
+        //  그 때문에 새 씬의 플레이어가 '중복'으로 판단돼 지워져 카메라도 없어졌음 (No cameras rendering).
+        var active = SceneManager.GetActiveScene();
         var persistent = new System.Collections.Generic.HashSet<GameObject>();
         void Collect<T>() where T : Component
         {
             foreach (var c in FindObjectsByType<T>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-                if (c.gameObject.scene.name == "DontDestroyOnLoad") persistent.Add(c.gameObject);
+            {
+                var root = c.transform.root.gameObject;
+                if (root.scene.name == "DontDestroyOnLoad") persistent.Add(root);
+            }
         }
         Collect<PlayerHealth>();
         Collect<SkillExecutor>();
@@ -193,11 +201,10 @@ public class PlayerDeathScreen : MonoBehaviour
         Collect<SkillEnergyManager>();
         Collect<PlayerStats>();
         Collect<PlayerElementManager>();
-        // 새 씬의 Awake(중복 검사)보다 먼저 확실히 사라지도록 즉시 파괴
-        foreach (var go in persistent) DestroyImmediate(go);
+        foreach (var go in persistent) SceneManager.MoveGameObjectToScene(go, active);
 
         GameStartScreen.SkipOnce = true;
-        SceneManager.LoadScene(SceneManager.GetActiveScene().path);
+        SceneManager.LoadScene(active.buildIndex >= 0 ? active.buildIndex : 0);
     }
 
     // ───────────── 회색 화면 (URP 후처리) ─────────────

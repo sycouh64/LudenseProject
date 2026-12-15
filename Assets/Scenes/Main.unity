@@ -8208,7 +8208,7 @@ MonoBehaviour:
   buttonText: START
   hintText: ENTER / SPACE
   font: {fileID: 0}
-  dimColor: {r: 0.06, g: 0.06, b: 0.08, a: 0.82}
+  dimColor: {r: 0.06, g: 0.06, b: 0.08, a: 1}
   buttonColor: {r: 0.97, g: 0.97, b: 0.97, a: 1}
   buttonTextColor: {r: 0.1, g: 0.1, b: 0.12, a: 1}
   red: {r: 1, g: 0.25, b: 0.22, a: 1}

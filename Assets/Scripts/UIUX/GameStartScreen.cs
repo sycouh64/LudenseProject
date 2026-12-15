@@ -26,7 +26,8 @@ public class GameStartScreen : MonoBehaviour
     [Header("모양")]
     [Tooltip("비우면 TextMeshPro 기본 폰트 중 Bangers, 없으면 기본 폰트")]
     [SerializeField] private TMP_FontAsset font;
-    [SerializeField] private Color dimColor = new Color(0.06f, 0.06f, 0.08f, 0.82f);
+    [Tooltip("시작 화면 배경색. 불투명(알파 1)이라 뒤의 게임 화면이 보이지 않음")]
+    [SerializeField] private Color dimColor = new Color(0.06f, 0.06f, 0.08f, 1f);
     [SerializeField] private Color buttonColor = new Color(0.97f, 0.97f, 0.97f, 1f);
     [SerializeField] private Color buttonTextColor = new Color(0.1f, 0.1f, 0.12f, 1f);
     [SerializeField] private Color red = new Color(1f, 0.25f, 0.22f);

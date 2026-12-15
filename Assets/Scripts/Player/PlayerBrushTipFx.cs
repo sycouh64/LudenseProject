@@ -41,6 +41,19 @@ public class PlayerBrushTipFx : MonoBehaviour
     private Vector3 tipInBone;
     private Transform root;
     private SpriteRenderer glow, glowOuter, core;
+
+    // 플레이어 앞뒤 정렬이 바뀔 때(보스 뒤로 지나갈 때) BossDepthSort가 바꿈. 항상 플레이어 바로 앞
+    public int SortingOrder
+    {
+        get => sortingOrder;
+        set
+        {
+            sortingOrder = value;
+            if (glowOuter != null) glowOuter.sortingOrder = value;
+            if (glow != null) glow.sortingOrder = value;
+            if (core != null) core.sortingOrder = value + 1;
+        }
+    }
     private PlayerElementManager.PlayerElement shownElement = PlayerElementManager.PlayerElement.None;
     private Color color, targetColor;
     private float alpha, sparkTimer, dripTimer;

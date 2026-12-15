@@ -7,6 +7,8 @@ public class PlayerMove : MonoBehaviour
     public float moveSpeed = 10f;
 
     private Rigidbody2D rb;
+    private Vector2 knockVelocity;
+    private float knockTime, knockDuration;
     public static Vector2 inputVec;
     public static float direction = 1; // 바라보는 좌우 방향 (1: 오른쪽, -1: 왼쪽)
 
@@ -37,7 +39,23 @@ public class PlayerMove : MonoBehaviour
     {
         // 대각선 이동 시 속도가 빨라지지 않도록 정규화
         Vector2 moveDir = Vector2.ClampMagnitude(inputVec, 1f);
-        rb.linearVelocity = moveDir * moveSpeed;
+        Vector2 v = moveDir * moveSpeed;
+        // 밀려나는 중이면 처음엔 거의 조작이 안 되고 점점 돌아옴
+        if (knockTime > 0f)
+        {
+            float k = knockTime / knockDuration;
+            v = Vector2.Lerp(v, knockVelocity * k, Mathf.Clamp01(k * 1.5f));
+            knockTime -= Time.fixedDeltaTime;
+        }
+        rb.linearVelocity = v;
+    }
+
+    // 밀려나기 (velocity: 처음 속도, duration 동안 줄어듦)
+    public void Knockback(Vector2 velocity, float duration)
+    {
+        knockVelocity = velocity;
+        knockDuration = Mathf.Max(0.01f, duration);
+        knockTime = knockDuration;
     }
 
     public void OnMove(InputValue value) // inputVec에 이동 입력 할당

@@ -27,6 +27,8 @@ public class BossScript : EnemyScript
     // 방어막: 피해를 체력보다 먼저 받아냄
     public float Shield { get; private set; }
     public float MaxShield => maxShield;
+    // 방어막이 공격을 받아 모두 깨졌을 때
+    public event System.Action OnShieldBroken;
 
     private BossAnimManager bossAnim;
 
@@ -76,6 +78,7 @@ public class BossScript : EnemyScript
                 if (Shield <= 0f) fx.Break();
                 else fx.Hit();
             }
+            if (Shield <= 0f) OnShieldBroken?.Invoke();
             if (damage <= 0f) return;
         }
 

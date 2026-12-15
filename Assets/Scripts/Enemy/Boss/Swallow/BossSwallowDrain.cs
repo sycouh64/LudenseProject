@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -8,6 +9,9 @@ using UnityEngine.Events;
 //  -> 반복하는 동안 플레이어가 drainRadius 안에 있으면 색 에너지를 초당 drainPerSecond씩 빼앗음
 //  -> 빼앗긴 에너지는 플레이어 몸에서 반투명한 작은 구체로 빠져나와 보스 스포이드 끝으로 빨려 들어가 사라짐
 //  -> 구체가 스포이드에 들어갈 때마다 빼앗은 에너지 x shieldPerEnergy 만큼 보스 방어막 충전 (체력 회복 아님)
+//  -> 흡입이 끝날 때 에너지를 조금이라도 빼앗았으면 방어막을 shieldGain(300)까지 채움
+//  -> 방어막이 깨지면: 보스에게서 파동이 퍼져 플레이어를 밀어내고,
+//     이어서 색 에너지 구체가 보스에게서 빠져나와 플레이어에게 돌아가 모든 색 에너지를 returnEnergy(50)씩 돌려줌
 //
 // 사용 조건: 보스 체력이 phaseHPRatio(기본 1/3, HP UI 하단 3색 줄의 빨간 구간) 이하일 때, 전투 중 단 한 번
 //  - BossAnimManager.PlaySwallow / BossAnimEvent.Swallow 도 이 컴포넌트를 거치므로 조건을 벗어나면 거부됨
@@ -28,7 +32,23 @@ public class BossSwallowDrain : MonoBehaviour
 
     [Header("방어막")]
     [Tooltip("빼앗은 에너지 1당 차오르는 보스 방어막")]
-    [SerializeField] private float shieldPerEnergy = 1f;
+    [SerializeField] private float shieldPerEnergy = 3.4f;
+    [Tooltip("흡입이 끝나면 방어막이 이만큼 차 있도록 채움 (에너지를 조금이라도 빼앗은 경우)")]
+    [SerializeField] private float shieldGain = 300f;
+
+    [Header("방어막 파괴")]
+    [Tooltip("파동이 퍼지는 최대 반지름. 이 안의 플레이어는 밀려남")]
+    [SerializeField] private float waveRadius = 16f;
+    [Tooltip("파동이 퍼지는 속도 (초당 월드 단위)")]
+    [SerializeField] private float waveSpeed = 30f;
+    [SerializeField] private float knockbackSpeed = 26f;
+    [SerializeField] private float knockbackDuration = 0.5f;
+    [Tooltip("밀려난 뒤 에너지가 돌아오기 시작하기까지")]
+    [SerializeField] private float returnDelay = 0.4f;
+    [Tooltip("색마다 돌려주는 에너지")]
+    [SerializeField] private float returnEnergy = 50f;
+    [Tooltip("색마다 돌아오는 구체 수")]
+    [SerializeField] private int returnOrbsPerColor = 7;
 
     [Header("흡입")]
     [Tooltip("Swallow_jjuap 반복 시간")]
@@ -105,8 +125,17 @@ public class BossSwallowDrain : MonoBehaviour
         if (max != int.MinValue) orbSortingOrder = Mathf.Min(max + 2, 190);
     }
 
-    void OnEnable() => anim.OnStateEntered += HandleStateEntered;
-    void OnDisable() => anim.OnStateEntered -= HandleStateEntered;
+    void OnEnable()
+    {
+        anim.OnStateEntered += HandleStateEntered;
+        if (boss != null) boss.OnShieldBroken += HandleShieldBroken;
+    }
+
+    void OnDisable()
+    {
+        anim.OnStateEntered -= HandleStateEntered;
+        if (boss != null) boss.OnShieldBroken -= HandleShieldBroken;
+    }
 
     // ───────────── 외부 호출 ─────────────
 
@@ -165,6 +194,9 @@ public class BossSwallowDrain : MonoBehaviour
             attacking = false;
             IsSucking = false;
             activeRun = false;
+            // 흡입이 끝나면 방어막을 shieldGain까지 채움 (아직 날아오는 구체는 최대치를 넘지 못함)
+            if (TotalDrained > 0f && boss != null && boss.Shield < shieldGain)
+                AddShield(shieldGain - boss.Shield);
             onSuckEnd?.Invoke();
         }
     }
@@ -264,6 +296,87 @@ public class BossSwallowDrain : MonoBehaviour
 
         var orb = core.gameObject.AddComponent<BossDrainOrb>();
         orb.Init(this, color, heal, v, orbMaxSpeed * Random.Range(0.85f, 1.15f), orbAcceleration, orbSteer * Random.Range(0.8f, 1.25f));
+    }
+
+    // ───────────── 방어막 파괴: 파동 + 에너지 반환 ─────────────
+
+    private void HandleShieldBroken()
+    {
+        if (boss == null || boss.IsDead) return;
+        StartCoroutine(ShieldBreakSequence());
+    }
+
+    private Vector3 BossCenter
+    {
+        get
+        {
+            var c = boss != null ? boss.GetComponent<Collider2D>() : null;
+            return c != null ? c.bounds.center : transform.position;
+        }
+    }
+
+    private IEnumerator ShieldBreakSequence()
+    {
+        FindTargets();
+        Vector3 center = BossCenter;
+
+        // 파동 (겹친 고리 두 개 + 번쩍임)
+        float life = waveRadius / waveSpeed;
+        Color sc = BossShieldFx.ShieldColor;
+        SkillFx.Flash(center, new Color(1f, 1f, 1f, 0.55f), 2f, waveRadius * 0.8f, 0.25f, orbSortingOrder);
+        SkillFx.Ring(center, new Color(1f, 1f, 1f, 0.9f), 2f, waveRadius * 2f, life, orbSortingOrder);
+        SkillFx.Ring(center, new Color(sc.r, sc.g, sc.b, 0.7f), 1f, waveRadius * 1.7f, life * 1.2f, orbSortingOrder);
+
+        // 파동이 플레이어에게 닿는 순간 밀어냄
+        bool pushed = false;
+        float radius = 0f;
+        while (radius < waveRadius && !pushed)
+        {
+            radius += waveSpeed * Time.deltaTime;
+            if (player != null && !player.IsDead)
+            {
+                Vector2 to = (Vector2)(PlayerCenter - center);
+                if (to.magnitude <= radius)
+                {
+                    pushed = true;
+                    Vector2 dir = to.sqrMagnitude > 0.0001f ? to.normalized : Vector2.down;
+                    var move = player.GetComponent<PlayerMove>();
+                    if (move != null) move.Knockback(dir * knockbackSpeed, knockbackDuration);
+                    SkillFx.Flash(PlayerCenter, new Color(1f, 1f, 1f, 0.6f), 1f, 2.6f, 0.2f, orbSortingOrder);
+                }
+            }
+            yield return null;
+        }
+
+        yield return new WaitForSeconds(returnDelay);
+
+        // 보스에게서 색 에너지가 빠져나와 플레이어에게 돌아감
+        int n = Mathf.Max(1, returnOrbsPerColor);
+        float per = returnEnergy / n;
+        var colors = new[] { (SkillElement.Red, redColor), (SkillElement.Green, greenColor), (SkillElement.Blue, blueColor) };
+        for (int i = 0; i < n; i++)
+        {
+            foreach (var (element, color) in colors)
+            {
+                Vector3 from = BossCenter + (Vector3)(Random.insideUnitCircle * 1.2f);
+                Vector2 v = Random.insideUnitCircle.normalized * Random.Range(5f, 9f);
+                var e = element;
+                var c = color;
+                BossReturnOrb.Spawn(from, c, Random.Range(0.38f, 0.6f), 0.85f, orbSortingOrder,
+                    () => player != null ? PlayerCenter : from,
+                    () => GiveEnergy(e, per, c),
+                    v, Random.Range(20f, 26f), 30f, Random.Range(5f, 7f));
+            }
+            yield return new WaitForSeconds(0.06f);
+        }
+    }
+
+    private void GiveEnergy(SkillElement element, float amount, Color color)
+    {
+        if (energy == null) energy = FindFirstObjectByType<SkillEnergyManager>();
+        if (energy != null) energy.AddEnergy(element, amount);
+        if (player != null)
+            SkillFx.Flash(PlayerCenter, new Color(color.r, color.g, color.b, 0.45f), 0.6f, 1.8f, 0.2f, orbSortingOrder);
     }
 
     void OnDrawGizmosSelected()

@@ -7149,7 +7149,15 @@ MonoBehaviour:
   phaseHPRatio: 0.33333334
   autoTrigger: 1
   triggerDistance: 8
-  shieldPerEnergy: 1
+  shieldPerEnergy: 3.4
+  shieldGain: 300
+  waveRadius: 16
+  waveSpeed: 30
+  knockbackSpeed: 26
+  knockbackDuration: 0.5
+  returnDelay: 0.4
+  returnEnergy: 50
+  returnOrbsPerColor: 7
   suckDuration: 3
   drainRadius: 12
   drainPerSecond: 10

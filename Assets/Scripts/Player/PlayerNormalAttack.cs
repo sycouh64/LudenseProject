@@ -38,6 +38,8 @@ public class PlayerNormalAttack : MonoBehaviour
     public void OnLight(InputValue value)
     {
         if (value != null && !value.isPressed) return;
+        // 설정 버튼·조작법 패널을 누른 클릭은 공격으로 치지 않음
+        if (GameMenuHUD.PointerOverMenu) return;
 
         Vector2 dir = AimDirection();
         Vector3 origin = firePoint != null ? firePoint.position : transform.position;

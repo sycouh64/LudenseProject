@@ -155,6 +155,12 @@ public class PlayerDeathScreen : MonoBehaviour
     public void Retry()
     {
         canRetry = false;
+        RestartGame();
+    }
+
+    // 게임 처음부터 다시 시작 (사망 화면 / 설정 메뉴의 다시 시작에서 사용)
+    public static void RestartGame()
+    {
         Time.timeScale = 1f;
         PlayerMove.inputVec = Vector2.zero;
 

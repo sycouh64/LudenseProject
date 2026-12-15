@@ -79,6 +79,8 @@ public class InputManager : MonoBehaviour
     public void OnMap(InputValue value)
     {
         if (!value.isPressed) return;
+        // 미니맵(내 위치·보스 위치)이 있으면 그걸 여닫음
+        if (MinimapHUD.Instance != null) { MinimapHUD.Instance.Toggle(); return; }
         if (mapPanel == null) return;
 
         mapPanel.SetActive(!mapPanel.activeSelf);

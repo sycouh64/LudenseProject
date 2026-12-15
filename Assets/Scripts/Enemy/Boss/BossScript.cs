@@ -124,16 +124,60 @@ public class BossScript : EnemyScript
         Destroy(gameObject);
     }
 
-    // 몸통 접촉 데미지는 깨어난 뒤에만
-    protected override void OnCollisionEnter2D(Collision2D collision)
+    // ───────────── 몸통 접촉 데미지 ─────────────
+    //  - 깨어난 뒤에만
+    //  - 몸 콜라이더 중 아래쪽(발밑~contactHitboxHeight 비율)에 닿았을 때만 피해
+    //    (위쪽 몸통·튜브에 닿는 건 막히기만 하고 피해 없음. 콜라이더 자체는 그대로라 투사체 판정은 몸 전체)
+    //  - 한 번 닿을 때 한 번만 피해. 위쪽에 닿은 채로 아래쪽으로 미끄러져 내려와도 그때 피해가 들어감
+    [Header("접촉 피격 판정")]
+    [Tooltip("몸 콜라이더 높이 중 아래쪽 몇 비율까지 닿으면 피해를 주는지 (0~1)")]
+    [Range(0.05f, 1f)]
+    [SerializeField] private float contactHitboxHeight = 0.35f;
+
+    private Collider2D bodyCollider;
+    private readonly System.Collections.Generic.HashSet<Collider2D> hitThisContact = new System.Collections.Generic.HashSet<Collider2D>();
+
+    // 접촉 피해가 들어가는 영역 (월드 좌표)
+    public Rect ContactHitbox
     {
-        if (!BossAnim.IsAwake) return;
-        base.OnCollisionEnter2D(collision);
+        get
+        {
+            if (bodyCollider == null) bodyCollider = GetComponent<Collider2D>();
+            Bounds b = bodyCollider != null ? bodyCollider.bounds : new Bounds(transform.position, Vector3.one);
+            return new Rect(b.min.x, b.min.y, b.size.x, b.size.y * contactHitboxHeight);
+        }
     }
 
-    protected override void OnTriggerEnter2D(Collider2D collision)
+    protected override void OnCollisionEnter2D(Collision2D collision) => TryContactDamage(collision.collider);
+    private void OnCollisionStay2D(Collision2D collision) => TryContactDamage(collision.collider);
+    private void OnCollisionExit2D(Collision2D collision) => hitThisContact.Remove(collision.collider);
+    protected override void OnTriggerEnter2D(Collider2D other) => TryContactDamage(other);
+    private void OnTriggerStay2D(Collider2D other) => TryContactDamage(other);
+    private void OnTriggerExit2D(Collider2D other) => hitThisContact.Remove(other);
+
+    private void TryContactDamage(Collider2D other)
     {
-        if (!BossAnim.IsAwake) return;
-        base.OnTriggerEnter2D(collision);
+        if (!BossAnim.IsAwake || other == null || !other.CompareTag("Player")) return;
+        if (hitThisContact.Contains(other)) return;
+
+        // 플레이어 몸이 아래쪽 판정 영역과 겹치는지 (맞닿기만 해도 되도록 약간 여유)
+        Rect box = ContactHitbox;
+        const float slack = 0.1f;
+        Bounds p = other.bounds;
+        if (p.min.y > box.yMax + slack || p.max.y < box.yMin - slack) return;
+        if (p.min.x > box.xMax + slack || p.max.x < box.xMin - slack) return;
+
+        var health = other.GetComponent<PlayerHealth>();
+        if (health == null) return;
+        hitThisContact.Add(other);
+        health.TakeDamage(attackDamage);
+    }
+
+    // 씬 뷰에서 접촉 피해 영역을 빨간 상자로 표시
+    private void OnDrawGizmosSelected()
+    {
+        Rect r = ContactHitbox;
+        Gizmos.color = new Color(1f, 0.2f, 0.2f, 0.9f);
+        Gizmos.DrawWireCube(r.center, r.size);
     }
 }

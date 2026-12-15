@@ -215,9 +215,9 @@ public class SkillBarHUD : MonoBehaviour
 
     private static string HeaderText(PlayerElementManager.PlayerElement e) => e switch
     {
-        PlayerElementManager.PlayerElement.Red => "빨강 스킬",
-        PlayerElementManager.PlayerElement.Green => "초록 스킬",
-        PlayerElementManager.PlayerElement.Blue => "파랑 스킬",
+        PlayerElementManager.PlayerElement.Red => "RED 스킬",
+        PlayerElementManager.PlayerElement.Green => "GREEN 스킬",
+        PlayerElementManager.PlayerElement.Blue => "BLUE 스킬",
         _ => "에너지 없음",
     };
 

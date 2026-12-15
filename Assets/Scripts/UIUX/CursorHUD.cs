@@ -7,6 +7,7 @@ using UnityEngine.UI;
 //  - 검은 테두리가 있어 밝은 바닥/어두운 보스 위 어디서나 잘 보임
 //  - 좌클릭하면 살짝 움츠러들고 물결이 퍼짐
 //  - 시작 화면·사망 화면·일시정지 메뉴, 메뉴 버튼 위에서는 원래 커서로 돌아감
+//  - 게임 중에는 마우스가 게임 창 밖(다른 모니터 등)으로 나가지 않게 가둠. 일시정지 메뉴에서만 풀림
 //  - 이미지 에셋 없이 코드로 만듦
 public class CursorHUD : MonoBehaviour
 {
@@ -34,17 +35,37 @@ public class CursorHUD : MonoBehaviour
 
     void Start() => Build();
 
-    void OnDisable() => ShowSystemCursor(true);
+    void OnDisable()
+    {
+        ShowSystemCursor(true);
+        Cursor.lockState = CursorLockMode.None;
+    }
+
+    // 다른 창에 갔다가 돌아오면 다시 가둠
+    void OnApplicationFocus(bool focus)
+    {
+        if (focus) UpdateConfine();
+    }
+
+    // 마우스를 게임 창 안에 가둠 (여러 모니터에서 커서가 다른 화면으로 넘어가 클릭이 빠지던 문제)
+    //  일시정지 메뉴가 열려 있을 때와 창이 포커스를 잃었을 때는 풀어 줌
+    private void UpdateConfine()
+    {
+        var want = Application.isFocused && !GameMenuHUD.IsPaused ? CursorLockMode.Confined : CursorLockMode.None;
+        if (Cursor.lockState != want) Cursor.lockState = want;
+    }
 
     void OnDestroy()
     {
         ShowSystemCursor(true);
+        Cursor.lockState = CursorLockMode.None;
         if (canvas != null) Destroy(canvas.gameObject);
     }
 
     void Update()
     {
         if (canvas == null) return;
+        UpdateConfine();
         var mouse = Mouse.current;
         Vector2 pos = mouse != null ? mouse.position.ReadValue() : (Vector2)Input.mousePosition;
         bool inside = pos.x >= 0f && pos.y >= 0f && pos.x <= Screen.width && pos.y <= Screen.height;
